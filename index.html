@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Site Manager</title>
+<meta name="claude:search" content="A mobile-first prototype of construction job management software. Crews log materials from a parts catalog (scan barcodes to add stock or log parts), track time, attach job photos and receipt photos, and owners turn the job into a quote or invoice with part numbers. Owners import parts with manufacturer, manufacturer part number and supplier from Excel, CSV or pasted rows, email reorders to suppliers, and scan barcodes onto quotes and bills. Owners and crew sign in with their own accounts and share the same live data (with an offline copy on each device), edit everything by hand, send quotes by email, set rates and tax, run date-filtered business reports (revenue, expenses, job profit, inventory value, reorder list, crew hours), assign crew to jobs and see who logged each material and receipt, a Crew tab totals each person's hours and spending, and the crew view lets you sign in as different people and shows only their assigned jobs. Looks like a blueprint-blue field app with a pencil-yellow accent.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16324f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Job Site">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="vendor/fonts.css">
+<style>
+:root{--bg:#eef0ec;--card:#fff;--ink:#16324f;--mute:#5d6f80;--line:#d5dad4;--pri:#16324f;--onpri:#fff;--pen:#f2c230;--onpen:#2a2200;--ok:#2f7d4f;--bad:#b3402f;--tint:#e3e8ee;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b27;--card:#172636;--ink:#e6edf3;--mute:#93a5b6;--line:#2a3d50;--pri:#f2c230;--onpri:#2a2200;--pen:#f2c230;--onpen:#2a2200;--ok:#5ec08a;--bad:#ef8a78;--tint:#1f3246;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b27;--card:#172636;--ink:#e6edf3;--mute:#93a5b6;--line:#2a3d50;--pri:#f2c230;--onpri:#2a2200;--pen:#f2c230;--onpen:#2a2200;--ok:#5ec08a;--bad:#ef8a78;--tint:#1f3246;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Barlow,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h1,h2,h3,.num{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-weight:700;margin:0}
+#app{max-width:520px;margin:0 auto;padding:0 14px 96px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:14px 0 10px;z-index:5;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:28px;flex:1}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:var(--pri);color:var(--onpri);border:0;border-radius:6px;padding:11px 16px;font-weight:600;min-height:44px}
+.btn.pen{background:var(--pen);color:var(--onpen)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:14px}
+.btn.full{width:100%}
+.back{background:none;border:0;font-weight:600;padding:8px 0;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.mute{color:var(--mute);font-size:14px}
+.tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--tint)}
+.tag.ok{color:var(--ok)}.tag.bad{color:var(--bad)}
+.job{display:block;width:100%;text-align:left}
+.job h3{font-size:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stats .num{font-size:22px;display:block}
+.seg{display:flex;border-bottom:2px solid var(--line);margin:4px 0 14px;overflow-x:auto}
+.seg button{flex:1;background:none;border:0;padding:10px 6px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.seg button.on{color:var(--ink);border-bottom-color:var(--pen)}
+.pn{font:600 13px/1 ui-monospace,Menlo,monospace;background:var(--tint);padding:3px 6px;border-radius:4px;white-space:nowrap}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);font-size:18px;line-height:1}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:10px;width:100%;min-height:44px}
+textarea{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:10px;width:100%}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav.tabs div{display:flex;width:100%;max-width:520px}
+nav.tabs button{flex:1;background:none;border:0;padding:12px 4px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
+nav.tabs button.on{color:var(--ink);border-top-color:var(--pen)}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ph{aspect-ratio:4/3;border-radius:8px;border:1px solid var(--line);background:repeating-linear-gradient(135deg,var(--tint) 0 10px,var(--card) 10px 20px);background-size:cover;background-position:center;position:relative;overflow:hidden}
+.ph span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;font-size:13px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.ph.plain span{color:var(--ink);background:none}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:85%;overflow:auto;border-radius:14px 14px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h2{font-size:22px;margin-bottom:8px}
+.pick{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.doc{background:#fff;color:#16324f;border:1px solid var(--line);border-radius:4px;padding:16px;font-size:14px}
+.doc h2{font-size:26px;color:#16324f}
+.doc table{width:100%;border-collapse:collapse;margin:12px 0}
+.doc th{text-align:left;border-bottom:2px solid #16324f;padding:4px 0;font-size:13px}
+.doc td{padding:6px 0;border-bottom:1px solid #d5dad4;vertical-align:top}
+.doc .r{text-align:right}
+.big{font-size:30px}
+.timer{font-size:44px;text-align:center;margin:6px 0 12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;z-index:30;max-width:90%}
+.empty{text-align:center;color:var(--mute);padding:26px 10px}
+.scroll{overflow-x:auto}
+.tabs button{font-size:13px;padding:12px 2px}
+.rt{width:100%;border-collapse:collapse;font-size:14px}
+.rt th{text-align:left;padding:8px 10px 6px 0;border-bottom:2px solid var(--line);white-space:nowrap}
+.rt td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+.rt th.r,.rt td.r{text-align:right;white-space:nowrap}
+.rt .ft td{font-weight:700;border-bottom:0}
+.seg button{white-space:nowrap;padding:10px 14px}
+.role{display:flex;align-items:center;gap:10px;padding:10px 0 0}
+.seg2{display:flex;background:var(--tint);border-radius:99px;padding:3px}
+.seg2 button{border:0;background:none;border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px;color:var(--mute)}
+.seg2 button.on{background:var(--pen);color:var(--onpen)}
+.ph.rcp{width:84px;aspect-ratio:3/4;flex:none;padding:0;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+<script>
+const $=s=>document.querySelector(s);
+const fm=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let LABOR_RATE=85,LABOR_COST=42;
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),ago=n=>iso(new Date(Date.now()-n*864e5)),TODAY=ago(0);
+const PER=[['all','All time'],['month','This month'],['30','Last 30 days'],['qtr','This quarter'],['year','This year']];
+function range(){const t=TODAY,y=t.slice(0,4),m=+t.slice(5,7);if(S.per==='month')return[t.slice(0,7)+'-01',t];if(S.per==='30')return[ago(30),t];if(S.per==='qtr')return[y+'-'+String(Math.floor((m-1)/3)*3+1).padStart(2,'0')+'-01',t];if(S.per==='year')return[y+'-01-01',t];return['0000-00-00','9999-99-99']}
+const inP=d=>{const[a,b]=range();return !d||(d>=a&&d<=b)};
+const ADJ=[];
+const SAMPLE_PARTS=[
+{pn:'PX-12-100',name:'1/2" PEX tubing, 100 ft',cost:38,price:58,stock:6,low:2},
+{pn:'SB-12-90',name:'1/2" SharkBite elbow 90°',cost:6.2,price:11.5,stock:40,low:12},
+{pn:'BV-34-BR',name:'3/4" brass ball valve',cost:9.8,price:18,stock:14,low:6},
+{pn:'WH-50-GAS',name:'50 gal gas water heater',cost:540,price:810,stock:2,low:1},
+{pn:'PT-CP-6',name:'Copper pipe 3/4" × 10 ft',cost:31,price:49,stock:9,low:4},
+{pn:'FL-SS-24',name:'Braided supply line 24"',cost:5.5,price:12,stock:3,low:8}];
+const parts=[];
+const P=pn=>parts.find(p=>p.pn===pn);
+const SAMPLE_JOBS=[
+{id:1,name:'Water heater swap',client:'M. Alvarez',addr:'418 Birch Ln',status:'In progress',
+ mat:[{pn:'WH-50-GAS',qty:1},{pn:'BV-34-BR',qty:2},{pn:'FL-SS-24',qty:2}],
+ time:[{who:'Dana',hrs:3.5,note:'Drain, remove old tank'},{who:'Luis',hrs:2,note:'Haul-away and hookup'}],
+ photos:[{cap:'Old tank, corroded base',src:null}],quote:null,kind:'Quote'},
+{id:2,name:'Kitchen re-pipe',client:'Okafor Remodel',addr:'92 Hale St',status:'Quoted',
+ mat:[{pn:'PX-12-100',qty:2},{pn:'SB-12-90',qty:14}],time:[{who:'Dana',hrs:6,note:'Rough-in'}],photos:[],quote:null,kind:'Quote'},
+{id:3,name:'Hose bib replacement',client:'R. Tran',addr:'27 Quarry Rd',status:'Done',
+ mat:[{pn:'BV-34-BR',qty:1}],time:[{who:'Luis',hrs:1.5,note:'Swap and test'}],photos:[],quote:null,kind:'Invoice'}];
+const jobs=[];
+const S={tab:'jobs',job:null,sub:'mat',run:null,view:'edit',role:'owner'};
+S.per='all';S.who='';
+const tabsFor=()=>S.role==='crew'?[['jobs','Jobs'],['parts','Parts']]:[['jobs','Jobs'],['parts','Parts'],['quotes','Quotes'],['crew','Crew'],['reports','Reports'],['settings','Settings']];
+function roleBar(){return '<div class="role">'+(OWNER?'<span class="mute">Viewing as</span><div class="seg2">'+[['owner','Owner'],['crew','Crew']].map(([k,l])=>'<button class="'+(S.role===k?'on':'')+'" onclick="setRole(\''+k+'\')">'+l+'</button>').join('')+'</div>':'<b>'+esc(SESSION?SESSION.name:'')+'</b>')+'<span id="sy" class="tag" style="margin-left:auto">'+syLabel()+'</span><button class="back" style="padding:0 0 0 6px" onclick="signOut()">Sign out</button></div>'+crewPick()}
+function setRole(r){S.role=r;S.tab='jobs';S.job=null;S.sub='mat';render()}
+const J=()=>jobs.find(j=>j.id===S.job);
+const matCost=j=>j.mat.reduce((a,m)=>a+P(m.pn).cost*m.qty,0);
+const hrs=j=>j.time.reduce((a,t)=>a+t.hrs,0);
+function quoteFromJob(j){
+ const l=j.mat.map(m=>({pn:m.pn,desc:P(m.pn).name,qty:m.qty,price:P(m.pn).price}));
+ if(hrs(j)>0)l.push({pn:'LAB-HR',desc:'Labor',qty:hrs(j),price:LABOR_RATE});
+ return l;}
+const total=l=>l.reduce((a,x)=>a+x.qty*x.price,0);
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+function sheet(h){stopCam();$('#layer').innerHTML='<div class="sheet-bg" onclick="if(event.target===this)closeSheet()"><div class="sheet">'+h+'</div></div>'}
+function closeSheet(){stopCam();S.qNext=false;$('#layer').innerHTML=''}
+function go(o){Object.assign(S,o);render()}
+function render(){
+ const a=$('#app');
+ if(!SESSION){a.innerHTML=gateHtml();return}
+ let h=S.job?jobView():roleBar()+(S.tab==='jobs'?jobsView():S.tab==='parts'?partsView():S.tab==='crew'?crewView():S.tab==='reports'?reportsView():S.tab==='settings'?settingsView():quotesView());
+ if(!S.job)h+='<nav class="tabs"><div>'+tabsFor().map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" onclick="go({tab:\''+k+'\',rep:null})">'+l+'</button>').join('')+'</div></nav>';
+ a.innerHTML=h;schedSync();
+}
+function jobsView(){
+ return '<header class="top"><h1>'+(S.role==='crew'?'Active jobs':'Jobs')+'</h1>'+(S.role==='crew'?'':'<button class="btn pen sm" onclick="newJob()">New job</button>')+'</header>'+emptyCard()+
+ jobs.filter(j=>S.role!=='crew'||(j.status!=='Done'&&j.crew.includes(S.who))).map(j=>'<button class="card job" onclick="go({job:'+j.id+',sub:\'mat\',view:\'edit\'})"><div class="row"><h3>'+j.name+'</h3><span class="tag '+(j.status==='Done'?'ok':'')+'">'+j.status+'</span></div><div class="mute">'+j.client+' · '+j.addr+'</div><div class="mute" style="margin-top:6px">'+j.mat.length+' parts · '+hrs(j)+' hrs · '+j.photos.length+' photos</div>'+(S.role==='crew'?'':'<div class="mute">Crew: '+(j.crew.length?j.crew.join(', '):'Unassigned')+'</div>')+'</button>').join('')+(S.role==='crew'&&!jobs.some(j=>j.status!=='Done'&&j.crew.includes(S.who))?'<div class="empty">No jobs assigned to you yet.</div>':'');
+}
+function newJob(){
+ sheet('<h2>New job</h2><label>Job name</label><input id="nj" placeholder="e.g. Bathroom rough-in"><label>Client</label><input id="nc" placeholder="Client name"><div style="height:14px"></div><button class="btn pen full" onclick="addJob()">Create job</button>');}
+function addJob(){
+ const n=$('#nj').value.trim()||'Untitled job',c=$('#nc').value.trim()||'New client';
+ jobs.unshift({id:Date.now(),name:n,client:c,addr:'Address to add',status:'In progress',crew:[],receipts:[],paid:[],date:TODAY,mat:[],time:[],photos:[],quote:null,kind:'Quote'});
+ closeSheet();toast('Job created');render();}
+function jobView(){
+ const j=J(),mc=matCost(j),lc=hrs(j)*LABOR_COST,bill=total(j.quote||quoteFromJob(j));
+ const crew=S.role==='crew';if(crew&&S.sub==='quote')S.sub='mat';
+ const subs=[['mat','Materials'],['time','Time'],['photos','Photos'],['rec','Receipts']].concat(crew?[]:[['quote',j.kind]]);
+ let body=S.sub==='mat'?matView(j):S.sub==='time'?timeView(j):S.sub==='photos'?photoView(j):S.sub==='rec'?recView(j):quoteView(j);
+ return '<header class="top" style="flex-wrap:wrap"><button class="back" onclick="S.run=S.run;go({job:null})">‹ Jobs</button></header>'+
+ '<h1 style="font-size:30px">'+j.name+'</h1><div class="mute">'+j.client+' · '+j.addr+'</div>'+(crew?'':'<button class="btn ghost sm" style="margin-top:8px" onclick="assign()">Crew: '+(j.crew.length?j.crew.join(', '):'Assign crew')+'</button> <button class="btn ghost sm" style="margin-top:8px" onclick="jobForm()">Edit job</button>')+
+ '<div class="stats"'+(crew?' style="display:none"':'')+'><div><span class="mute">Materials</span><span class="num">'+fm(mc)+'</span></div><div><span class="mute">Labor</span><span class="num">'+fm(lc)+'</span></div><div><span class="mute">Margin</span><span class="num">'+fm(bill-mc-lc)+'</span></div></div>'+
+ '<div class="seg">'+subs.map(([k,l])=>'<button class="'+(S.sub===k?'on':'')+'" onclick="go({sub:\''+k+'\',view:\'edit\'})">'+l+'</button>').join('')+'</div>'+body;
+}
+function matView(j){
+ return '<button class="btn pen full" onclick="pickPart()" style="margin-bottom:12px">Log material used</button>'+
+ (j.mat.length?j.mat.map((m,i)=>{const p=P(m.pn);return '<div class="card"><div class="row"><div><span class="pn">'+p.pn+'</span><div style="margin-top:4px">'+p.name+'</div>'+(S.role==='crew'?'':'<div class="mute">'+fm(p.cost)+' each · '+fm(p.cost*m.qty)+' · by '+(m.by||'Owner')+' · '+(m.date||'')+'</div><button class="back" style="padding:4px 0" onclick="matForm('+i+')">Edit</button>')+'</div><div class="qty"><button onclick="chg('+i+',-1)">−</button><b>'+m.qty+'</b><button onclick="chg('+i+',1)">+</button></div></div></div>'}).join(''):'<div class="empty">No materials yet. Log what you use and stock updates automatically.</div>');
+}
+function chg(i,d){const j=J(),m=j.mat[i],p=P(m.pn);
+ if(m.qty+d<0)return;m.qty+=d;p.stock-=d;
+ if(m.qty===0)j.mat.splice(i,1);
+ if(d>0&&p.stock<=p.low)toast(p.pn+' is low: '+p.stock+' left');
+ j.quote=null;render();}
+function pickPart(){
+ sheet('<h2>Pick a part</h2><button class="btn ghost full" onclick="scanMat()" style="margin-bottom:10px">Scan barcode</button><input id="q" placeholder="Search name or part number" oninput="filt()"><div id="pl" style="margin-top:10px"></div>');filt();}
+function filt(){
+ const q=($('#q').value||'').toLowerCase();
+ $('#pl').innerHTML=parts.filter(p=>(p.pn+' '+p.name+' '+(p.mfr||'')+' '+(p.mpn||'')).toLowerCase().includes(q)).slice(0,60).map(p=>'<button class="pick" onclick="addMat(\''+p.pn+'\')"><div><span class="pn">'+p.pn+'</span> <span class="mute">'+esc(p.mfr||'')+'</span><div>'+p.name+'</div></div><span class="tag '+(p.stock<=p.low?'bad':'')+'">'+p.stock+' in stock</span></button>').join('')||'<div class="empty">No matching parts</div>';}
+function addMat(pn){
+ const j=J(),m=j.mat.find(x=>x.pn===pn);
+ m?m.qty++:j.mat.push({pn,qty:1,by:me(),date:TODAY});P(pn).stock--;j.quote=null;
+ closeSheet();toast('Logged '+pn);render();}
+function timeView(j){
+ let t='<div class="card"><div class="timer num" id="tm">'+clock()+'</div>'+
+ (S.run?'<button class="btn full" onclick="stopT()">Stop and save</button>':'<button class="btn pen full" onclick="startT()">Start timer</button>')+
+ '<div class="row" style="margin-top:10px"><button class="btn ghost sm" style="flex:1" onclick="addH(0.5)">+0.5 hr</button><button class="btn ghost sm" style="flex:1" onclick="addH(1)">+1 hr</button><button class="btn ghost sm" style="flex:1" onclick="addH(4)">+4 hr</button></div></div>';
+ if(S.role!=='crew')t+='<button class="btn ghost full" style="margin-bottom:10px" onclick="timeForm(-1)">Add time entry by hand</button>';
+ t+=j.time.length?j.time.map((e,i)=>'<div class="card row" '+(S.role==='crew'?'':'onclick="timeForm('+i+')" style="cursor:pointer"')+'><div><b>'+e.who+'</b><div class="mute">'+(e.date||'')+' · '+e.note+'</div></div><span class="num big">'+e.hrs+'h</span></div>').join(''):'<div class="empty">No time logged yet.</div>';
+ return t;}
+function clock(){if(!S.run)return '0:00:00';const s=Math.floor((Date.now()-S.run.t)/1000);return Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+setInterval(()=>{const e=$('#tm');if(e)e.textContent=clock()},500);
+function startT(){S.run={t:Date.now(),job:S.job};render()}
+function stopT(){const h=Math.max(0.25,Math.round((Date.now()-S.run.t)/3600000*4)/4);S.run=null;addH(h,'Timer')}
+function addH(h,n){const j=J();j.time.unshift({who:me(),hrs:h,note:n||'Quick entry',date:TODAY});j.quote=null;toast('Logged '+h+' hr');render()}
+function photoView(j){
+ return '<label class="btn pen full" style="display:block;text-align:center;padding-top:12px;margin:0 0 12px">Add photos<input type="file" accept="image/*" multiple hidden onchange="addPh(this.files)"></label>'+
+ (j.photos.length?'<div class="photos">'+j.photos.map(p=>'<div class="ph'+(p.src?'':' plain')+'" '+(p.src?'style="background-image:url('+p.src+')"':'')+'><span>'+p.cap+'</span></div>').join('')+'</div>':'<div class="empty">No photos yet. Snap the before, during and after.</div>');}
+async function addPh(fl){const j=J();for(const f of [...fl])j.photos.push({cap:'Added today',src:await up(f)});toast(fl.length+' photo'+(fl.length>1?'s':'')+' added');render()}
+function recView(j){
+ const r=j.receipts||(j.receipts=[]),t=r.reduce((a,x)=>a+x.amt,0);
+ return '<label class="btn pen full" style="display:block;text-align:center;padding-top:12px;margin:0 0 12px">Photograph a receipt<input type="file" accept="image/*" capture="environment" hidden onchange="addRec(this.files)"></label>'+(S.role==='crew'?'':'<button class="btn ghost full" style="margin-bottom:12px" onclick="addRecHand()">Add a receipt by hand</button>')+
+ (r.length?r.map((x,i)=>'<div class="card"><div class="row" style="align-items:flex-start"><button class="ph rcp" onclick="viewRec('+i+')" '+(x.src?'style="background-image:url('+x.src+')"':'')+'>'+(x.src?'':'<small class="mute">No photo</small>')+'</button><div style="flex:1;min-width:0"><input value="'+x.vendor.replace(/"/g,'&quot;')+'" placeholder="Store or vendor" onchange="setRec('+i+',\'vendor\',this.value)"><div style="height:8px"></div><input type="number" inputmode="decimal" step="0.01" value="'+(x.amt||'')+'" placeholder="Amount" onchange="setRec('+i+',\'amt\',this.value)"><div style="height:8px"></div><input type="date" value="'+(x.date||TODAY)+'" onchange="setRec('+i+',\'date\',this.value)"><div style="height:8px"></div><select onchange="setRec('+i+',\'cat\',this.value)">'+CATS.map(c=>'<option'+(c===(x.cat||'Materials')?' selected':'')+'>'+c+'</option>').join('')+'</select>'+(S.role==='crew'?'':'<div class="mute" style="margin-top:6px">Logged by '+(x.by||'Owner')+'</div>')+'</div></div><button class="back" onclick="delRec('+i+')">Remove</button></div>').join('')+'<div class="card row"><b>Receipts total</b><span class="num big">'+fm(t)+'</span></div>':'<div class="empty">No receipts yet. Snap the paper receipt so it never gets lost in the truck.</div>');}
+async function addRec(fl){const r=J().receipts||(J().receipts=[]);for(const f of [...fl])r.push({src:await up(f),vendor:'',amt:0,by:me(),date:TODAY,cat:'Materials'});toast('Receipt saved to job');render()}
+function setRec(i,k,v){J().receipts[i][k]=k==='amt'?(parseFloat(v)||0):v;render()}
+function delRec(i){J().receipts.splice(i,1);render()}
+function viewRec(i){const x=J().receipts[i];sheet('<h2>'+(x.vendor||'Receipt')+'</h2>'+(x.src?'<img src="'+x.src+'" style="width:100%;border-radius:8px" alt="Receipt photo">':'<div class="empty">Sample entry with no photo attached.</div>'))}
+const CREW=['Dana','Luis','Marcus'];
+function me(){return S.role==='crew'?(S.who||'Crew'):'Owner'}
+function assign(){const j=J();sheet('<h2>Crew on this job</h2>'+CREW.map(n=>'<button class="pick" onclick="togCrew(\''+n+'\')"><b>'+n+'</b><span class="tag '+(j.crew.includes(n)?'ok':'')+'">'+(j.crew.includes(n)?'Assigned':'Tap to assign')+'</span></button>').join('')+'<div style="height:6px"></div><button class="btn pen full" onclick="closeSheet()">Done</button>')}
+function togCrew(n){const j=J(),i=j.crew.indexOf(n);i<0?j.crew.push(n):j.crew.splice(i,1);assign();render()}
+function me(){return S.role==='crew'?(S.who||'Crew'):'Owner'}
+function setWho(n){S.who=n;try{localStorage.setItem('plumb_who',n)}catch(e){}S.job=null;S.sub='mat';render()}
+function crewPick(){return S.role==='crew'&&OWNER?'<div class="role" style="padding-top:8px"><span class="mute">'+(S.who?'Signed in as':'Who are you?')+'</span><div class="seg2">'+CREW.map(n=>'<button class="'+(S.who===n?'on':'')+'" onclick="setWho(\''+n+'\')">'+n+'</button>').join('')+'</div></div>':''}
+const fm0=n=>'$'+Math.round(n).toLocaleString('en-US');
+function crewView(){
+ return '<header class="top"><h1>Crew</h1></header>'+CREW.map(n=>{
+  const h=jobs.reduce((a,j)=>a+j.time.filter(t=>t.who===n).reduce((b,t)=>b+t.hrs,0),0),
+  m=jobs.reduce((a,j)=>a+j.mat.filter(x=>x.by===n).reduce((b,x)=>b+P(x.pn).cost*x.qty,0),0),
+  r=jobs.reduce((a,j)=>a+(j.receipts||[]).filter(x=>x.by===n).reduce((b,x)=>b+x.amt,0),0),
+  c=jobs.filter(j=>j.crew.includes(n)).length;
+  return '<div class="card"><div class="row"><h3 style="font-size:22px">'+n+'</h3><span class="mute">'+c+' job'+(c===1?'':'s')+'</span></div><div class="stats" style="margin-bottom:0"><div><span class="mute">Hours</span><span class="num" style="font-size:20px">'+h+'</span></div><div><span class="mute">Materials</span><span class="num" style="font-size:20px">'+fm0(m)+'</span></div><div><span class="mute">Receipts</span><span class="num" style="font-size:20px">'+fm0(r)+'</span></div></div></div>'}).join('')+'<div class="mute" style="padding:4px 2px">Totals cover every job. Items the owner logs are not counted here.</div>';}
+let stream=null,scanOn=false;
+function stopCam(){scanOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function loadZX(){return window.ZXing?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/zxing.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function detector(){
+ if('BarcodeDetector' in window){const d=new BarcodeDetector();return async s=>{const r=await d.detect(s);return r[0]?r[0].rawValue:null}}
+ await loadZX();const rd=new ZXing.MultiFormatReader();
+ return async s=>{const c=document.createElement('canvas');c.width=s.videoWidth||s.naturalWidth||s.width;c.height=s.videoHeight||s.naturalHeight||s.height;c.getContext('2d').drawImage(s,0,0);
+  try{return rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){return null}}}
+async function startCam(){
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  const v=$('#vid');v.srcObject=stream;await v.play();$('#cam').style.display='block';scanOn=true;
+  const det=await detector();
+  const loop=async()=>{if(!scanOn)return;let r=null;try{r=await det(v)}catch(e){}if(r)gotCode(r);else setTimeout(loop,300)};loop();
+ }catch(e){stopCam();toast('Camera unavailable. Use a photo or type the number.')}}
+async function decodeFile(f){
+ if(!f)return;const im=new Image();
+ im.onload=async()=>{try{const r=await(await detector())(im);r?gotCode(r):toast('No barcode found. Try a closer, sharper photo.')}catch(e){toast('Could not read that photo.')}};
+ im.src=URL.createObjectURL(f)}
+function gotCode(c){c=(c||'').trim();if(!c)return;const cb=S.cb;stopCam();cb(c)}
+function scan(title,cb){S.cb=cb;
+ sheet('<h2>'+title+'</h2><div id="cam" style="display:none;margin-bottom:10px"><video id="vid" playsinline muted style="width:100%;border-radius:8px;background:#000;aspect-ratio:4/3;object-fit:cover"></video></div><button class="btn pen full" onclick="startCam()">Scan with camera</button><label class="btn ghost full" style="display:block;text-align:center;padding-top:12px;margin-top:8px">Take a photo of the barcode<input type="file" accept="image/*" capture="environment" hidden onchange="decodeFile(this.files[0])"></label><label>Type the number, or use a handheld scanner</label><input id="bc" inputmode="numeric" placeholder="Barcode number" onkeydown="if(event.key===\'Enter\')gotCode(this.value)"><div style="height:8px"></div><button class="btn full" onclick="gotCode($(\'#bc\').value)">Look up</button><div class="mute" style="margin:14px 0 6px">No barcode handy? Try a sample:</div>'+parts.slice(0,2).map(p=>'<button class="pick" onclick="gotCode(\''+p.bc+'\')"><span class="pn">'+p.bc+'</span><span class="mute">'+p.pn+'</span></button>').join('')+'<button class="pick" onclick="gotCode(\'9990001112223\')"><span class="pn">9990001112223</span><span class="mute">Not in catalog</span></button>')}
+function scanInv(){scan('Scan to add stock',c=>{const p=byCode(c);if(p)recvForm(p);else if(S.role==='crew'){toast('Not in the catalog. Ask the owner to add it.');scanInv()}else newPart(c)})}
+function recvForm(p){sheet('<h2>'+p.name+'</h2><div class="row" style="justify-content:flex-start"><span class="pn">'+p.pn+'</span><span class="tag">'+p.stock+' in stock</span></div><label>Quantity received</label><input id="rq" type="number" inputmode="numeric" value="1" min="1"><div style="height:14px"></div><button class="btn pen full" onclick="rcv2(\''+p.pn+'\',true)">Add and scan next</button><button class="btn ghost full" style="margin-top:8px" onclick="rcv2(\''+p.pn+'\',false)">Add and finish</button>')}
+function rcv2(pn,next){const q=parseInt($('#rq').value)||0;if(q<1)return;P(pn).stock+=q;ADJ.unshift({date:TODAY,pn,d:q,why:'Received',by:me()});toast('Added '+q+' × '+pn);if(next)scanInv();else{closeSheet();render()}}
+function newPart(c){sheet('<h2>New part</h2>'+(c?'<div class="mute">Barcode '+c+' is not in your catalog yet.</div>':'')+'<label>Part number</label><input id="np" placeholder="Your own number, e.g. PV-34-BR"><label>Manufacturer</label><input id="nm" list="mfrs" placeholder="e.g. Rheem"><datalist id="mfrs">'+mfrs().map(m=>'<option value="'+esc(m)+'">').join('')+'</datalist><label>Manufacturer part number</label><input id="nmp" placeholder="The makers own number"><label>Supplier</label><input id="nsu" list="sups"><datalist id="sups">'+sups().map(m=>'<option value="'+esc(m)+'">').join('')+'</datalist><label>Name</label><input id="nn" placeholder="What is it?"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>Your cost</label><input id="nco" type="number" inputmode="decimal" step="0.01"></div><div><label>Sell price</label><input id="npr" type="number" inputmode="decimal" step="0.01"></div></div><label>Quantity on hand</label><input id="nq" type="number" inputmode="numeric" value="1"><div style="height:14px"></div><button class="btn pen full" onclick="savePart(\''+c+'\')">Add to catalog</button>')}
+function savePart(c){const n=$('#nn').value.trim();if(!n){toast('Add a name first');return}
+ const pn=($('#np').value.trim()||'NEW-'+(c.slice(-5)||uid().slice(-4))).toUpperCase();if(P(pn)){toast('That part number is already used');return}
+ const cost=parseFloat($('#nco').value)||0;
+ parts.push({pn,mfr:($('#nm').value||'').trim(),mpn:($('#nmp').value||'').trim(),sup:($('#nsu').value||'').trim(),name:n,cost,price:parseFloat($('#npr').value)||Math.round(cost*150)/100,stock:parseInt($('#nq').value)||0,low:2,bc:c});toast('Added '+pn+' to catalog');const qn=S.qNext;closeSheet();if(qn&&S.job&&J().quote)addQ(pn);render()}
+function scanMat(){scan('Scan the part you used',c=>{const p=byCode(c);if(p)addMat(p.pn);else if(S.role==='crew'){toast('Not in the catalog. Ask the owner to add it.');pickPart()}else newPart(c)})}
+const REPORTS=[{k:'rev',t:'Revenue and quotes',d:'Invoiced work and open quotes'},{k:'ar',t:'Payments and overdue',d:'Money collected, owed and late'},{k:'tax',t:'Tax summary',d:'Sales tax collected and expenses by category'},{k:'exp',t:'Expenses',d:'Materials, labor and receipts by job'},{k:'pro',t:'Job profitability',d:'Profit and margin on each job'},{k:'inv',t:'Inventory value',d:'Stock on hand at cost and sell price'},{k:'mfr',t:'Inventory by manufacturer',d:'Parts, units and value for each maker'},{k:'low',t:'Reorder list',d:'Parts at or below their low-stock level'},{k:'adj',t:'Stock changes',d:'Deliveries and manual count changes'},{k:'crw',t:'Crew hours',d:'Hours, labor cost and billable value per person'},{k:'use',t:'Materials used',d:'Parts used across all jobs'},{k:'rcp',t:'Receipts',d:'Every receipt with vendor, category and who logged it'}];
+const bill=j=>total(j.quote||quoteFromJob(j)),labC=j=>hrs(j)*LABOR_COST,recT=j=>(j.receipts||[]).reduce((a,x)=>a+x.amt,0),sumF=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+let TAX=0.075;const CATS=['Materials','Fuel','Tools','Permits','Other'];
+const mP=j=>j.mat.filter(x=>inP(x.date)),tP=j=>j.time.filter(t=>inP(t.date)),rP=j=>(j.receipts||[]).filter(x=>inP(x.date));
+const Lq=j=>j.quote||quoteFromJob(j),partsSub=j=>sumF(Lq(j).filter(x=>x.pn!=='LAB-HR'),x=>x.qty*x.price),taxOf=j=>Math.round(partsSub(j)*TAX*100)/100,due$=j=>bill(j)+taxOf(j),paidT=j=>sumF(j.paid||[],x=>x.amt);
+const dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+function build(k){
+ const jp=jobs.filter(j=>inP(j.date)),dash='\u2013';let o={};
+ if(k==='rev'){const a=sumF(jp.filter(j=>j.kind==='Invoice'),bill),b=sumF(jp.filter(j=>j.kind==='Quote'),bill);
+  o={sum:[['Invoiced',fm(a)],['Quoted',fm(b)],['Jobs',jp.length]],cols:['Job','Client','Type','Date','Amount'],R:[4],rows:jp.map(j=>[j.name,j.client,j.kind,j.date||'',fm(bill(j))]),foot:['Total','','','',fm(a+b)],empty:'No jobs in this period.',note:'Amounts are before sales tax.'}}
+ else if(k==='ar'){const iv=jp.filter(j=>j.kind==='Invoice'),bal=j=>Math.max(0,due$(j)-paidT(j)),late=j=>bal(j)>0.004&&j.due&&j.due<TODAY?dd(j.due,TODAY):0,col=sumF(jobs,j=>sumF((j.paid||[]).filter(x=>inP(x.date)),x=>x.amt));
+  o={sum:[['Collected',fm(col)],['Outstanding',fm(sumF(iv,bal))],['Overdue',fm(sumF(iv.filter(j=>late(j)>0),bal))]],cols:['Invoice','Client','Due','Total','Paid','Balance','Days late'],R:[3,4,5,6],rows:iv.map(j=>[j.name,j.client,j.due||dash,fm(due$(j)),fm(paidT(j)),fm(bal(j)),late(j)||dash]),empty:'No invoices in this period.',note:'Totals include sales tax. Record payments on each invoice. Collected counts payments received in the period.'}}
+ else if(k==='tax'){const iv=jp.filter(j=>j.kind==='Invoice'),ps=sumF(iv,partsSub),ls=sumF(iv,j=>bill(j)-partsSub(j)),tx=sumF(iv,taxOf),mc=sumF(jobs,j=>sumF(mP(j),m=>P(m.pn).cost*m.qty)),lc=sumF(jobs,j=>sumF(tP(j),t=>t.hrs))*LABOR_COST;
+  o={sum:[['Tax collected',fm(tx)],['Taxable sales',fm(ps)],['Rate',(TAX*100)+'%']],cols:['Item','Amount'],R:[1],rows:[['Parts sales (taxable)',fm(ps)],['Labor sales (not taxable)',fm(ls)],['Sales tax collected',fm(tx)],['Materials used from stock',fm(mc)],['Labor cost',fm(lc)]].concat(CATS.map(c=>['Receipts: '+c,fm(sumF(jobs,j=>sumF(rP(j).filter(x=>(x.cat||'Materials')===c),x=>x.amt)))])),note:'Sales tax applies to parts on invoices only. Check the rate and what is taxable with your accountant.'}}
+ else if(k==='exp'){const rs=jobs.map(j=>[j,sumF(mP(j),m=>P(m.pn).cost*m.qty),sumF(tP(j),t=>t.hrs)*LABOR_COST,sumF(rP(j),x=>x.amt)]).filter(x=>x[1]+x[2]+x[3]>0),s=i=>sumF(rs,x=>x[i]);
+  o={sum:[['Materials',fm(s(1))],['Labor',fm(s(2))],['Receipts',fm(s(3))]],cols:['Job','Materials','Labor','Receipts','Total'],R:[1,2,3,4],rows:rs.map(x=>[x[0].name,fm(x[1]),fm(x[2]),fm(x[3]),fm(x[1]+x[2]+x[3])]),foot:['Total',fm(s(1)),fm(s(2)),fm(s(3)),fm(s(1)+s(2)+s(3))],empty:'No expenses in this period.',note:'Materials are parts used from stock, at cost. Receipts are purchases photographed on a job. If a receipt covers parts you also logged from stock, count it once.'}}
+ else if(k==='pro'){const c=j=>matCost(j)+labC(j)+recT(j),b=sumF(jp,bill),x=sumF(jp,c),pc=(p,t)=>t?Math.round(p/t*100)+'%':dash;
+  o={sum:[['Billed',fm(b)],['Costs',fm(x)],['Profit',fm(b-x)]],cols:['Job','Billed','Costs','Profit','Margin'],R:[1,2,3,4],rows:jp.map(j=>[j.name,fm(bill(j)),fm(c(j)),fm(bill(j)-c(j)),pc(bill(j)-c(j),bill(j))]),foot:['Total',fm(b),fm(x),fm(b-x),pc(b-x,b)],empty:'No jobs in this period.',note:'Covers jobs dated in the period, using all of their costs. Billed is before sales tax.'}}
+ else if(k==='inv'){const u=sumF(parts,p=>p.stock),vc=sumF(parts,p=>p.stock*p.cost),vs=sumF(parts,p=>p.stock*p.price);
+  o={sum:[['Units',u],['At cost',fm(vc)],['At sell',fm(vs)]],cols:['Part #','Maker','Name','On hand','Cost value','Sell value'],R:[3,4,5],rows:parts.map(p=>[p.pn,p.mfr||'',p.name,p.stock,fm(p.stock*p.cost),fm(p.stock*p.price)]),foot:['Total','','',u,fm(vc),fm(vs)],note:'A snapshot as of today.'}}
+ else if(k==='mfr'){const g={};parts.forEach(p=>{const m=p.mfr||'(none)',e=g[m]||(g[m]={n:0,u:0,v:0});e.n++;e.u+=p.stock;e.v+=p.stock*p.cost});const rs=Object.keys(g).sort().map(m=>[m,g[m].n,g[m].u,fm(g[m].v)]);
+  o={sum:[['Makers',rs.length],['Parts',parts.length],['At cost',fm(sumF(parts,p=>p.stock*p.cost))]],cols:['Manufacturer','Parts','Units','Cost value'],R:[1,2,3],rows:rs,empty:'No parts yet.'}}
+ else if(k==='low'){const l=parts.filter(p=>p.stock<=p.low),n=p=>Math.max(p.low*2-p.stock,1);
+  o={sum:[['Parts low',l.length],['Units to order',sumF(l,n)],['Est. cost',fm(sumF(l,p=>n(p)*p.cost))]],cols:['Part #','Name','Supplier','On hand','Low at','Order'],R:[3,4,5],rows:l.map(p=>[p.pn,p.name,p.sup||'\u2013',p.stock,p.low,n(p)]),empty:'Nothing is running low.',note:'Suggested order brings each part up to twice its low-stock level.'}}
+ else if(k==='adj'){const a=ADJ.filter(x=>inP(x.date));
+  o={sum:[['Changes',a.length],['Added',sumF(a.filter(x=>x.d>0),x=>x.d)],['Removed',-sumF(a.filter(x=>x.d<0),x=>x.d)]],cols:['Date','Part #','Change','Reason','By'],R:[2],rows:a.map(x=>[x.date,x.pn,(x.d>0?'+':'')+x.d,x.why,x.by]),empty:'No stock changes in this period.',note:'Includes deliveries received and manual edits to stock counts.'}}
+ else if(k==='crw'){const nm=[...new Set(jobs.flatMap(j=>tP(j).map(t=>t.who)))],h=n=>sumF(jobs,j=>sumF(tP(j).filter(t=>t.who===n),t=>t.hrs)),th=sumF(nm,h);
+  o={sum:[['Hours',th],['Labor cost',fm(th*LABOR_COST)],['Billable',fm(th*LABOR_RATE)]],cols:['Person','Hours','Labor cost','Billable'],R:[1,2,3],rows:nm.map(n=>[n,h(n),fm(h(n)*LABOR_COST),fm(h(n)*LABOR_RATE)]),foot:['Total',th,fm(th*LABOR_COST),fm(th*LABOR_RATE)],empty:'No hours in this period.',note:'Labor cost uses $'+LABOR_COST+' per hour. Billable uses $'+LABOR_RATE+' per hour.'}}
+ else if(k==='use'){const m={};jobs.forEach(j=>mP(j).forEach(x=>{const e=m[x.pn]||(m[x.pn]={q:0,j:0});e.q+=x.qty;e.j++}));
+  const rs=Object.keys(m).map(pn=>[pn,P(pn).name,m[pn].q,m[pn].j,m[pn].q*P(pn).cost]).sort((a,b)=>b[4]-a[4]);
+  o={sum:[['Parts',rs.length],['Units',sumF(rs,x=>x[2])],['Cost',fm(sumF(rs,x=>x[4]))]],cols:['Part #','Name','Used','Jobs','Cost'],R:[2,3,4],rows:rs.map(x=>[x[0],x[1],x[2],x[3],fm(x[4])]),empty:'No materials used in this period.'}}
+ else{const rs=jobs.flatMap(j=>rP(j).map(x=>[x.date||'',j.name,x.vendor||'(no vendor)',x.cat||'Materials',fm(x.amt),x.by||'Owner']));
+  o={sum:[['Receipts',rs.length],['Total',fm(sumF(jobs,j=>sumF(rP(j),x=>x.amt)))],['Jobs',jobs.filter(j=>rP(j).length).length]],cols:['Date','Job','Vendor','Category','Amount','Logged by'],R:[4],rows:rs,empty:'No receipts in this period.'}}
+ return o}
+function reportsView(){
+ if(S.rep)return repView(S.rep);
+ return '<header class="top"><h1>Reports</h1></header>'+periodSel()+REPORTS.map(r=>'<button class="card job" onclick="go({rep:\''+r.k+'\'})"><h3>'+r.t+'</h3><div class="mute">'+r.d+'</div></button>').join('')}
+function repView(k){
+ const r=build(k),d=REPORTS.find(x=>x.k===k),cell=(v,i,t)=>'<'+t+(r.R.includes(i)?' class="r"':'')+'>'+v+'</'+t+'>';
+ return '<header class="top"><button class="back" onclick="go({rep:null})">\u2039 Reports</button></header><h1 style="font-size:30px">'+d.t+'</h1><div class="mute">'+d.d+'</div>'+(['inv','low'].includes(k)?'':periodSel())+'<div class="stats">'+r.sum.map(([l,v])=>'<div><span class="mute">'+l+'</span><span class="num" style="font-size:20px">'+v+'</span></div>').join('')+'</div>'+
+ (r.rows.length?'<div class="card scroll" style="padding:4px 10px"><table class="rt"><tr>'+r.cols.map((c,i)=>cell(c,i,'th')).join('')+'</tr>'+r.rows.map(x=>'<tr>'+x.map((c,i)=>cell(c,i,'td')).join('')+'</tr>').join('')+(r.foot?'<tr class="ft">'+r.foot.map((c,i)=>cell(c,i,'td')).join('')+'</tr>':'')+'</table></div>':'<div class="empty">'+(r.empty||'Nothing to report yet.')+'</div>')+
+ (r.note?'<div class="mute" style="margin-bottom:12px">'+r.note+'</div>':'')+(k==='low'&&r.rows.length?'<button class="btn pen full" style="margin-bottom:8px" onclick="reorderOpen()">Create supplier orders</button>':'')+'<button class="btn '+(k==='low'?'ghost':'pen')+' full" onclick="copyRep(\''+k+'\')">Copy as CSV</button>'}
+function copyRep(k){const r=build(k),q=v=>'"'+String(v).replace(/"/g,'""')+'"',t=[r.cols].concat(r.rows,r.foot?[r.foot]:[]).map(x=>x.map(q).join(',')).join('\n'),ok=()=>toast('Report copied'),no=()=>toast('Copy is not available in this preview');
+ try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}}
+function periodSel(){return '<select style="margin:12px 0" onchange="go({per:this.value})">'+PER.map(([k,l])=>'<option value="'+k+'"'+(S.per===k?' selected':'')+'>'+l+'</option>').join('')+'</select>'}
+function form(t,f,save,del){
+ sheet('<h2>'+t+'</h2>'+f.map(x=>'<label>'+x.l+'</label>'+(x.o?'<select id="f_'+x.k+'">'+x.o.map(o=>'<option'+(o===x.v?' selected':'')+'>'+o+'</option>').join('')+'</select>':'<input id="f_'+x.k+'"'+(x.dl?' list="'+x.dl+'"':'')+' type="'+(x.t||'text')+'"'+(x.t==='number'?' step="any" inputmode="decimal"':'')+' value="'+String(x.v).replace(/"/g,'&quot;')+'">')).join('')+'<datalist id="mfrs">'+mfrs().map(m=>'<option value="'+esc(m)+'">').join('')+'</datalist><datalist id="sups">'+sups().map(m=>'<option value="'+esc(m)+'">').join('')+'</datalist><div style="height:14px"></div><button class="btn pen full" id="fs">Save</button>'+(del?'<button class="btn ghost full" style="margin-top:8px;color:var(--bad)" id="fd">Delete</button>':''));
+ $('#fs').onclick=()=>{const v={};f.forEach(x=>{const e=$('#f_'+x.k).value;v[x.k]=x.t==='number'?(parseFloat(e)||0):e});const r=save(v);if(typeof r==='string'){toast(r);return}closeSheet();render();toast('Saved')};
+ if(del)$('#fd').onclick=()=>{del();closeSheet();render()}}
+function editPart(pn){const p=P(pn);form('Edit part',[{k:'name',l:'Name',v:p.name},{k:'mfr',l:'Manufacturer',v:p.mfr||'',dl:'mfrs'},{k:'mpn',l:'Manufacturer part number',v:p.mpn||''},{k:'sup',l:'Supplier',v:p.sup||'',dl:'sups'},{k:'cost',l:'Your cost',t:'number',v:p.cost},{k:'price',l:'Sell price',t:'number',v:p.price},{k:'stock',l:'On hand (set the count)',t:'number',v:p.stock},{k:'d',l:'Or add or remove (use a minus to remove)',t:'number',v:0},{k:'why',l:'Reason for the change',o:['Recount','Damaged or lost','Returned','Correction','Other'],v:'Recount'},{k:'low',l:'Low-stock level',t:'number',v:p.low},{k:'bc',l:'Barcode',v:p.bc||''}],v=>{
+ const ns=v.d?p.stock+v.d:v.stock;if(ns!==p.stock)ADJ.unshift({date:TODAY,pn,d:ns-p.stock,why:v.why,by:'Owner'});
+ Object.assign(p,{name:v.name,mfr:v.mfr.trim(),mpn:v.mpn.trim(),sup:v.sup.trim(),cost:v.cost,price:v.price,stock:ns,low:v.low,bc:v.bc})},
+ ()=>{if(jobs.some(j=>j.mat.some(m=>m.pn===pn)))toast('Used on a job, so it stays in the catalog');else parts.splice(parts.indexOf(p),1)})}
+function timeForm(i){const j=J(),e=i<0?{who:CREW[0],hrs:1,note:'',date:TODAY}:j.time[i];
+ form(i<0?'Add time':'Edit time',[{k:'who',l:'Person',o:CREW.concat('Owner'),v:e.who},{k:'hrs',l:'Hours',t:'number',v:e.hrs},{k:'date',l:'Date',t:'date',v:e.date||TODAY},{k:'note',l:'Note',v:e.note}],v=>{if(i<0)j.time.unshift(v);else Object.assign(e,v);j.quote=null},i<0?null:()=>{j.time.splice(i,1);j.quote=null})}
+function matForm(i){const j=J(),m=j.mat[i];form(P(m.pn).name,[{k:'qty',l:'Quantity used (stock adjusts to match)',t:'number',v:m.qty},{k:'by',l:'Logged by',o:CREW.concat('Owner'),v:m.by||'Owner'},{k:'date',l:'Date',t:'date',v:m.date||TODAY}],v=>{P(m.pn).stock-=v.qty-m.qty;Object.assign(m,v);j.quote=null;if(m.qty<=0)j.mat.splice(i,1)},()=>{P(m.pn).stock+=m.qty;j.mat.splice(i,1);j.quote=null})}
+function addRecHand(){const j=J();(j.receipts||(j.receipts=[])).push({src:null,vendor:'',amt:0,by:me(),date:TODAY,cat:'Materials'});toast('Receipt added');render()}
+function lineForm(i){const l=J().quote,x=l[i];form('Edit line',[{k:'desc',l:'Description',v:x.desc},{k:'qty',l:'Quantity',t:'number',v:x.qty},{k:'price',l:'Unit price',t:'number',v:x.price}],v=>{Object.assign(x,v);if(x.qty<=0)l.splice(i,1)},()=>l.splice(i,1))}
+function jobForm(){const j=J();form('Edit job',[{k:'name',l:'Job name',v:j.name},{k:'client',l:'Client',v:j.client},{k:'email',l:'Client email',v:j.email||''},{k:'addr',l:'Address',v:j.addr},{k:'status',l:'Status',o:['In progress','Quoted','Done'],v:j.status},{k:'date',l:'Job date',t:'date',v:j.date||TODAY}],v=>Object.assign(j,v),()=>{jobs.splice(jobs.indexOf(j),1);S.job=null})}
+function payCard(j){const p=j.paid||(j.paid=[]),bal=due$(j)-paidT(j);
+ return '<div class="card"><div class="row"><b>Payments</b><span class="tag '+(bal<=0.004?'ok':'bad')+'">'+(bal<=0.004?'Paid in full':fm(bal)+' due')+'</span></div><div class="mute">Due '+(j.due||'not set')+'</div>'+p.map((x,i)=>'<div class="row" style="margin-top:8px"><span>'+x.date+' · '+x.method+'</span><span><b>'+fm(x.amt)+'</b> <button class="back" style="padding:0 0 0 8px" onclick="payForm('+i+')">Edit</button></span></div>').join('')+'<div class="row" style="margin-top:10px"><button class="btn pen sm" style="flex:1" onclick="payForm(-1)">Record payment</button><button class="btn ghost sm" style="flex:1" onclick="dueForm()">Set due date</button></div></div>'}
+function payForm(i){const j=J(),p=j.paid||(j.paid=[]),x=i<0?{date:TODAY,amt:Math.max(0,Math.round((due$(j)-paidT(j))*100)/100),method:'Check'}:p[i];
+ form(i<0?'Record payment':'Edit payment',[{k:'amt',l:'Amount',t:'number',v:x.amt},{k:'date',l:'Date',t:'date',v:x.date},{k:'method',l:'Method',o:['Check','Cash','Card','Bank transfer'],v:x.method}],v=>{if(i<0)p.push(v);else Object.assign(x,v)},i<0?null:()=>p.splice(i,1))}
+function dueForm(){const j=J();form('Due date',[{k:'due',l:'Payment due by',t:'date',v:j.due||ago(-SET.terms)}],v=>{j.due=v.due})}
+
+function quoteView(j){
+ const l=j.quote||(j.quote=quoteFromJob(j)),t=total(l),d=S.view==='doc';
+ const tabs='<div class="row" style="margin-bottom:12px"><button class="btn sm '+(d?'ghost':'')+'" style="flex:1" onclick="go({view:\'edit\'})">Edit lines</button><button class="btn sm '+(d?'':'ghost')+'" style="flex:1" onclick="go({view:\'doc\'})">Preview</button></div>';
+ if(d)return tabs+docHtml(j,l,t)+'<button class="btn pen full" style="margin-top:12px" onclick="sendForm()">Send '+j.kind.toLowerCase()+' to '+j.client+'</button>';
+ return tabs+'<div class="row" style="margin-bottom:10px"><button class="btn ghost sm" style="flex:1" onclick="rebuild()">Rebuild from job</button><button class="btn ghost sm" style="flex:1" onclick="flip()">Make it an '+(j.kind==='Quote'?'invoice':'quote')+'</button></div>'+
+ l.map((x,i)=>'<div class="card"><div class="row"><div><span class="pn">'+x.pn+'</span><div style="margin-top:4px">'+x.desc+'</div><div class="mute">'+fm(x.price)+(x.pn==='LAB-HR'?' per hr':' each')+'</div><button class="back" style="padding:4px 0" onclick="lineForm('+i+')">Edit</button></div><div class="qty"><button onclick="ql('+i+',-1)">−</button><b>'+x.qty+'</b><button onclick="ql('+i+',1)">+</button></div></div></div>').join('')+
+ '<div class="row" style="margin-bottom:12px"><button class="btn ghost" style="flex:1" onclick="pickQ()">Add a part</button><button class="btn pen" style="flex:1" onclick="scanQ()">Scan to add</button></div><div class="card"><div class="row"><span class="mute">Subtotal</span><b>'+fm(t)+'</b></div><div class="row"><span class="mute">Sales tax on parts</span><b>'+fm(taxOf(j))+'</b></div><div class="row"><b>Total</b><span class="num big">'+fm(t+taxOf(j))+'</span></div></div>'+(j.kind==='Invoice'?payCard(j):'');
+}
+function ql(i,d){const l=J().quote,s=l[i].pn==='LAB-HR'?0.5:1;l[i].qty=Math.max(0,l[i].qty+d*s);if(!l[i].qty)l.splice(i,1);render()}
+function rebuild(){J().quote=null;toast('Rebuilt from job');render()}
+function flip(){const j=J();j.kind=j.kind==='Quote'?'Invoice':'Quote';render()}
+function addQ(pn){const l=J().quote,x=l.find(y=>y.pn===pn),p=P(pn);x?x.qty++:l.splice(Math.max(0,l.length-(l.some(y=>y.pn==='LAB-HR')?1:0)),0,{pn,desc:p.name,qty:1,price:p.price});closeSheet();render()}
+function docHtml(j,l,t){
+ const no=(j.kind==='Quote'?'Q-':'INV-')+(1040+j.id%60);
+ return '<div class="doc"><div class="row"><h2>'+j.kind+'</h2><span class="pn">'+no+'</span></div><div style="color:#5d6f80">'+SET.biz+(SET.phone?' \u00b7 '+SET.phone:'')+'</div><div style="margin-top:6px">For <b>'+j.client+'</b><br>'+j.addr+'<br>'+j.name+'</div><div class="scroll"><table><tr><th>Part #</th><th>Description</th><th class="r">Qty</th><th class="r">Amount</th></tr>'+
+ l.map(x=>'<tr><td>'+x.pn+'</td><td>'+x.desc+'</td><td class="r">'+x.qty+'</td><td class="r">'+fm(x.qty*x.price)+'</td></tr>').join('')+'</table></div><div class="row"><span>Subtotal</span><span>'+fm(t)+'</span></div><div class="row"><span>Sales tax ('+(TAX*100)+'% on parts)</span><span>'+fm(taxOf(j))+'</span></div><div class="row"><b>Total due</b><b class="num big">'+fm(t+taxOf(j))+'</b></div>'+(j.kind==='Invoice'?'<div class="row"><span>Due by</span><span>'+(j.due||'on receipt')+'</span></div>':'')+'<div style="margin-top:10px;font-size:13px">'+SET.note+'</div></div>';}
+function send(){J().date=TODAY;if(J().kind==='Invoice'&&!J().due)J().due=ago(-SET.terms);toast(J().kind+' sent to '+J().client);J().status=J().kind==='Invoice'?'Done':'Quoted';render()}
+function recv(){
+ sheet('<h2>Receive stock</h2><label>Part</label><select id="rp">'+parts.map(p=>'<option value="'+p.pn+'">'+p.pn+' · '+p.name+'</option>').join('')+'</select><label>Quantity received</label><input id="rq" type="number" inputmode="numeric" value="10" min="1"><label>Supplier receipt #</label><input id="rr" placeholder="e.g. 88213"><div style="height:14px"></div><button class="btn pen full" onclick="doRecv()">Add to inventory</button>');}
+function doRecv(){const q=parseInt($('#rq').value)||0;if(q<1)return;const p=P($('#rp').value);p.stock+=q;ADJ.unshift({date:TODAY,pn:p.pn,d:q,why:'Received',by:me()});closeSheet();toast('Added '+q+' × '+p.pn);render()}
+function quotesView(){
+ return '<header class="top"><h1>Quotes</h1></header>'+jobs.map(j=>{const t=total(j.quote||quoteFromJob(j));return '<button class="card job" onclick="go({job:'+j.id+',sub:\'quote\',view:\'doc\'})"><div class="row"><h3>'+j.name+'</h3><span class="num big">'+fm(t)+'</span></div><div class="mute">'+j.client+' · '+j.kind+' · '+j.status+'</div></button>'}).join('');}
+const LS='plumb1';
+const SET={biz:'Your business name',email:'',phone:'',rate:85,cost:42,tax:7.5,terms:30,note:'Thank you for your business.',crew:['Dana','Luis','Marcus'],suppliers:[]};
+const FILEDL={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}};
+let MORE=false,DB=null,AS=null,DL=FILEDL,OWNER=false,ADMIN=true,SESSION=null,booted=false,ready=false,saved={},inflight={},ifT={},tmr=null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid=pn=>String(pn).replace(/[^A-Za-z0-9_.~:@+-]/g,'_');
+const st=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+const SAFE={pw:1,hash:1,salt:1},clean=v=>typeof v==='string'?v.replace(/</g,'\u2039').replace(/>/g,'\u203a'):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,k==='src'?(typeof x==='string'&&/^(\/_blob\/|blob:)/.test(x)?x:''):SAFE[k]?x:clean(x)])):v;
+const out=o=>clean(JSON.parse(JSON.stringify(o,(k,v)=>k==='src'&&typeof v==='string'&&v.startsWith('blob:')?'':v)));
+function applySet(){LABOR_RATE=+SET.rate||0;LABOR_COST=+SET.cost||0;TAX=(+SET.tax||0)/100;CREW.length=0;CREW.push(...SET.crew)}
+function sampleData(){
+ const ps=JSON.parse(JSON.stringify(SAMPLE_PARTS)),js=JSON.parse(JSON.stringify(SAMPLE_JOBS));
+js[0].receipts=[{src:null,vendor:'Ferguson Plumbing',amt:612.4,by:'Dana'}];
+js[0].crew=['Dana','Luis'];js[1].crew=['Dana','Marcus'];js[1].time.push({who:'Marcus',hrs:2.5,note:'Fittings and pressure test'});js[2].crew=['Luis'];
+js.forEach(j=>j.mat.forEach((m,i)=>m.by=j.crew[i%j.crew.length]));
+js.forEach((j,ji)=>{const b=[3,24,70][ji];j.date=ago(b);j.paid=[];['mat','time','receipts'].forEach(k=>(j[k]||[]).forEach((x,i)=>{x.date=ago(b+i);if(k==='receipts')x.cat='Materials'}))});
+js[2].due=ago(40);js[2].paid.push({date:ago(60),amt:50,method:'Check'});
+['078742001014','078742001021','078742001038','078742001045','078742001052','078742001069'].forEach((b,i)=>ps[i].bc=b);
+ ['Uponor','SharkBite','Apollo','Rheem','Mueller','Watts'].forEach((m,i)=>ps[i].mfr=m);
+ ['PEX-12-100-U','SB-90-12','BV34','WH50G','CU34-10','SL24'].forEach((m,i)=>ps[i].mpn=m);
+ ['Ferguson Supply','Ferguson Supply','Home Depot Pro','Ferguson Supply','Ferguson Supply','Home Depot Pro'].forEach((m,i)=>ps[i].sup=m);
+ return{ps,js,adj:[{date:ago(10),pn:'FL-SS-24',d:-2,why:'Damaged or lost',by:'Owner'},{date:ago(35),pn:'PX-12-100',d:10,why:'Received',by:'Owner'}]}}
+function loadSample(){const d=sampleData();d.ps.forEach(p=>{if(!P(p.pn))parts.push(p)});d.js.forEach(j=>{if(!jobs.some(x=>x.id===j.id))jobs.push(j)});if(!ADJ.length)ADJ.push(...d.adj);[['Ferguson Supply','orders@ferguson.example','555-0142'],['Home Depot Pro','pro@homedepot.example','555-0170']].forEach(([name,email,phone])=>{if(!SET.suppliers.some(x=>x.name===name))SET.suppliers.push({name,email,phone,acct:''})});toast('Sample data loaded');render()}
+function wipe(){if(!S.arm){S.arm=true;render();setTimeout(()=>{S.arm=false;render()},4000);return}S.arm=false;parts.length=0;jobs.length=0;ADJ.length=0;toast('All data erased');render()}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){parts.push(...clean(d.parts||[]));jobs.push(...clean(d.jobs||[]));ADJ.push(...clean(d.adj||[]));Object.assign(SET,clean(d.set||{}));ACC.push(...clean(d.acc||[]));SECA.push(...clean(d.sec||[]));saved=d.sv||{}}}catch(e){}
+ try{S.who=localStorage.getItem('plumb_who')||''}catch(e){}applySet();restoreSession()}
+const syLabel=()=>!DB?'Saved on this device':!navigator.onLine?'Offline \u00b7 saved on device':(Object.keys(inflight).length||MORE)?'Syncing\u2026':ready?'Synced':'Connecting\u2026';
+function status(){const e=$('#sy');if(e){e.textContent=syLabel();e.className='tag '+(DB&&navigator.onLine&&ready&&!MORE&&!Object.keys(inflight).length?'ok':'')}}
+function schedSync(){clearTimeout(tmr);tmr=setTimeout(sync,300)}
+function sync(){
+ try{localStorage.setItem(LS,JSON.stringify({parts:out(parts),jobs:out(jobs),adj:out(ADJ),set:SET,acc:out(ACC),sec:ADMIN?out(SECA):[],sv:saved}))}catch(e){}
+ if(DB&&ready){
+  const it=[...jobs.map(j=>['jobs/'+j.id,j]),...parts.map(p=>['parts/'+pid(p.pn),p]),...ADJ.map(a=>['adj/'+(a.id||(a.id=uid())),a])];
+  if(ADMIN)it.push(['app/settings',SET],...ACC.map(a=>['accounts/'+a.user,a]),...SECA.map(a=>['secrets/'+a.user,a]));
+  const keys=new Set(it.map(x=>x[0]));let q=0;MORE=false;
+  it.forEach(([k,o])=>{const v=out(o),s=st(v);if(saved[k]===s||(inflight[k]===s&&Date.now()-ifT[k]<15000))return;if(q>=20){MORE=true;return}q++;inflight[k]=s;ifT[k]=Date.now();DB.doc(k).set(v).then(()=>{saved[k]=s;delete inflight[k];status();if(MORE)schedSync()},()=>{delete inflight[k];status()})});
+  Object.keys(saved).forEach(k=>{if(keys.has(k)||inflight[k]==='del'||(!ADMIN&&/^(app|accounts|secrets)\//.test(k)))return;if(q>=20){MORE=true;return}q++;inflight[k]='del';ifT[k]=Date.now();DB.doc(k).delete().then(()=>{delete saved[k];delete inflight[k];status();if(MORE)schedSync()},()=>{delete inflight[k]})})}
+ status()}
+function applyDocs(arr,docs,pre,keyOf){
+ const remote=new Set();
+ docs.forEach(d=>{const v=clean(d.data()),k=pre+d.id,i=arr.findIndex(x=>pre+keyOf(x)===k);remote.add(k);
+  if(i<0){arr.push(v);saved[k]=st(out(v));return}
+  const mine=st(out(arr[i]));if(saved[k]!==undefined&&mine!==saved[k])return;
+  if(mine!==st(v))arr.splice(i,1,v);saved[k]=st(out(v))});
+ for(let i=arr.length-1;i>=0;i--){const k=pre+keyOf(arr[i]);if(saved[k]!==undefined&&!remote.has(k)&&st(out(arr[i]))===saved[k]){arr.splice(i,1);delete saved[k]}}}
+const typing=()=>{const a=document.activeElement;return a&&a.closest&&a.closest('#app')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)};
+async function boot(){
+ addEventListener('online',sync);addEventListener('offline',status);setInterval(sync,20000);
+ if(!window.claude||!claude.use){booted=true;render();return}
+ try{const u=await claude.use('user');if(u)ADMIN=await u.canEdit()}catch(e){}
+ try{DL=await claude.use('downloads')}catch(e){}
+ try{AS=await claude.use('assets')}catch(e){}
+ try{DB=await claude.use('db')}catch(e){}
+ if(!DB){booted=true;render();return}
+ const seen={},after=n=>{seen[n]=1;if(Object.keys(seen).length===6)ready=true;jobs.sort((a,b)=>(b.date||'').localeCompare(a.date||''));ADJ.sort((a,b)=>(b.date||'').localeCompare(a.date||''));applySet();restoreSession();if(ready)sync();if(!typing())render();status()},bad=()=>{};
+ DB.collection('jobs').onSnapshot(s=>{applyDocs(jobs,s.docs,'jobs/',x=>x.id);after('j')},bad);
+ DB.collection('parts').onSnapshot(s=>{applyDocs(parts,s.docs,'parts/',x=>pid(x.pn));after('p')},bad);
+ DB.collection('adj').onSnapshot(s=>{applyDocs(ADJ,s.docs,'adj/',x=>x.id);after('a')},bad);
+ DB.doc('app/settings').onSnapshot(s=>{if(s.exists&&(!ADMIN||saved['app/settings']===undefined||st(out(SET))===saved['app/settings'])){Object.assign(SET,clean(s.data()));saved['app/settings']=st(out(SET))}after('s')},bad);
+ DB.collection('accounts').onSnapshot(s=>{applyDocs(ACC,s.docs,'accounts/',x=>x.user);after('c')},bad);
+ DB.collection('secrets').onSnapshot(s=>{applyDocs(SECA,s.docs,'secrets/',x=>x.user);after('e')},bad);
+ booted=true;render()}
+async function up(f){try{if(AS)return(await AS.upload(f)).url}catch(e){}return URL.createObjectURL(f)}
+function emptyCard(){if(jobs.length||parts.length)return '';return OWNER&&S.role!=='crew'?'<div class="card"><h3>Welcome</h3><div class="mute" style="margin:6px 0 12px">Your workspace is empty. Add your business details, rates and parts, or try it with sample data first.</div><button class="btn pen full" onclick="go({tab:\'settings\'})">Set up my business</button><button class="btn ghost full" style="margin-top:8px" onclick="loadSample()">Load sample data</button></div>':'<div class="empty">Nothing here yet. Ask the owner to add jobs and parts.</div>'}
+function settingsView(){
+ const row=(l,v)=>'<div class="row" style="margin-top:6px"><span class="mute">'+l+'</span><span>'+v+'</span></div>',dash='\u2013';
+ return '<header class="top"><h1>Settings</h1></header>'+
+ '<div class="card"><div class="row"><h3>Business</h3><button class="btn ghost sm" onclick="setBiz()">Edit</button></div>'+row('Name',SET.biz)+row('Email',SET.email||dash)+row('Phone',SET.phone||dash)+'</div>'+
+ '<div class="card"><div class="row"><h3>Rates and tax</h3><button class="btn ghost sm" onclick="setRates()">Edit</button></div>'+row('Billing rate',fm(SET.rate)+' per hr')+row('Labor cost',fm(SET.cost)+' per hr')+row('Sales tax on parts',SET.tax+'%')+row('Payment terms',SET.terms+' days')+'<div class="mute" style="margin-top:8px">New quotes use these. Lines already on a quote keep their price until you rebuild it.</div></div>'+
+ staffCard()+
+ '<div class="card"><h3>Parts catalog</h3><div class="mute" style="margin:4px 0 10px">'+parts.length+' parts. Tap a part on the Parts tab to edit it.</div><button class="btn pen full" onclick="importOpen()">Import from Excel, CSV or paste</button><button class="btn ghost full" style="margin-top:8px" onclick="newPart(\'\')">Add a part by hand</button><div class="row" style="margin-top:8px"><button class="btn ghost sm" style="flex:1" onclick="partsXlsx(true)">Download a template</button><button class="btn ghost sm" style="flex:1" onclick="partsXlsx(false)">Export to Excel</button></div></div>'+
+ suppliersCard()+
+ '<div class="card"><h3>Your data</h3><div class="mute" style="margin:4px 0 10px">Changes sync between everyone signed in when online. Each device also keeps its own copy.</div><button class="btn ghost full" onclick="backup()">Download a backup</button><label class="btn ghost full" style="display:block;text-align:center;padding-top:12px;margin-top:8px">Restore from a backup<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label><button class="btn ghost full" style="margin-top:8px" onclick="loadSample()">Load sample data</button><button class="btn ghost full" style="margin-top:8px;color:var(--bad)" onclick="wipe()">'+(S.arm?'Tap again to erase everything':'Erase all data')+'</button></div>'}
+function setBiz(){form('Business',[{k:'biz',l:'Business name',v:SET.biz},{k:'email',l:'Business email',v:SET.email},{k:'phone',l:'Phone',v:SET.phone},{k:'note',l:'Note at the bottom of quotes and invoices',v:SET.note}],v=>{Object.assign(SET,v)})}
+function setRates(){form('Rates and tax',[{k:'rate',l:'Billing rate per hour',t:'number',v:SET.rate},{k:'cost',l:'Your labor cost per hour',t:'number',v:SET.cost},{k:'tax',l:'Sales tax rate on parts (%)',t:'number',v:SET.tax},{k:'terms',l:'Payment terms (days)',t:'number',v:SET.terms}],v=>{Object.assign(SET,v);applySet()})}
+function addCrew(){form('Add crew member',[{k:'n',l:'Name',v:''}],v=>{const n=v.n.trim();if(n&&!SET.crew.includes(n)){SET.crew.push(n);applySet()}})}
+function delCrew(n){const i=SET.crew.indexOf(n);if(i>=0)SET.crew.splice(i,1);applySet();render()}
+async function backup(){if(!DL){toast('Saving files is not available here');return}try{await DL.save({filename:'job-site-manager-backup-'+TODAY+'.json',data:JSON.stringify({parts:out(parts),jobs:out(jobs),adj:out(ADJ),set:SET})})}catch(e){}}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=clean(JSON.parse(r.result));parts.length=0;jobs.length=0;ADJ.length=0;parts.push(...(d.parts||[]));jobs.push(...(d.jobs||[]));ADJ.push(...(d.adj||[]));if(d.set)Object.assign(SET,d.set);applySet();toast('Backup restored');render()}catch(e){toast('That file is not a backup')}};r.readAsText(f)}
+const docNo=j=>(j.kind==='Quote'?'Q-':'INV-')+(1040+j.id%60);
+function mailText(j){const l=Lq(j),t=total(l),tx=taxOf(j);return 'Hi '+j.client+',\n\nHere is your '+j.kind.toLowerCase()+' for '+j.name+':\n\n'+l.map(x=>x.pn+'  '+x.desc+'  '+x.qty+' x '+fm(x.price)+' = '+fm(x.qty*x.price)).join('\n')+'\n\nSubtotal: '+fm(t)+'\nSales tax ('+(TAX*100)+'% on parts): '+fm(tx)+'\nTotal: '+fm(t+tx)+(j.kind==='Invoice'?'\nDue by: '+(j.due||ago(-SET.terms)):'')+'\n\n'+SET.note+'\n\n'+SET.biz+(SET.phone?'\n'+SET.phone:'')}
+function sendForm(){const j=J();sheet('<h2>Send '+j.kind.toLowerCase()+'</h2><label>Client email</label><input id="se" type="email" value="'+String(j.email||'').replace(/"/g,'&quot;')+'" placeholder="client@example.com"><div class="mute" style="margin:10px 0">This opens your email app with the '+j.kind.toLowerCase()+' already written. Check it and press send there. Your phone or computer sends it, so it comes from your own address.</div><a class="btn pen full" style="display:block;text-align:center;padding-top:12px;text-decoration:none" target="_blank" rel="noopener" href="#" onclick="mailGo(event)">Open in email app</a><button class="btn ghost full" style="margin-top:8px" onclick="copyMail()">Copy message</button><button class="btn ghost full" style="margin-top:8px" onclick="saveDoc()">Save as a file to attach</button>')}
+function mailGo(e){const j=J(),to=($('#se').value||'').trim();j.email=to;e.currentTarget.href='mailto:'+to+'?subject='+encodeURIComponent(j.kind+' '+docNo(j)+' from '+SET.biz)+'&body='+encodeURIComponent(mailText(j));setTimeout(()=>{closeSheet();markSent()},500)}
+function markSent(){const j=J();j.date=TODAY;if(j.kind==='Invoice'&&!j.due)j.due=ago(-SET.terms);j.status=j.kind==='Invoice'?'Done':'Quoted';toast('Marked as sent');render()}
+function copyMail(){const ok=()=>toast('Message copied'),no=()=>toast('Copy is not available here');try{navigator.clipboard.writeText(mailText(J())).then(ok,no)}catch(e){no()}}
+async function saveDoc(){const j=J();if(!DL){toast('Saving files is not available here');return}try{await DL.save({filename:docNo(j)+'.html',data:'<!doctype html><meta charset="utf-8"><title>'+docNo(j)+'</title><style>body{font:15px system-ui,sans-serif;color:#16324f;max-width:640px;margin:24px auto;padding:0 16px}table{width:100%;border-collapse:collapse}th,td{padding:6px 0;border-bottom:1px solid #ccc;text-align:left}.r{text-align:right}.row{display:flex;justify-content:space-between;margin:6px 0}.pn{font-family:monospace}h2{margin:0}</style>'+docHtml(j,Lq(j),total(Lq(j)))})}catch(e){}}
+
+const ACC=[],SECA=[];let fails=0,lockT=0;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const uname=u=>String(u||'').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');
+const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function mkAcc(name,user,role,pw){const salt=rnd(8);return{user,name,role,salt,hash:await hashPw(pw,salt),created:TODAY}}
+const err=m=>{const e=$('#le');if(e)e.textContent=m};
+function gateHtml(){
+ const wrap=b=>'<div style="padding-top:8vh"><h1 style="font-size:34px">Job Site Manager</h1><div class="mute" style="margin:2px 0 18px">Job tracking for the trades</div>'+b+'</div>';
+ if(!booted||(DB&&!ready&&!ACC.length))return wrap('<div class="card">Loading your workspace\u2026'+(navigator.onLine?'':'<div class="mute" style="margin-top:6px">You are offline and this device has no saved copy yet.</div>')+'</div>');
+ if(!ACC.length)return wrap(ADMIN?'<div class="card"><h3>Create the owner account</h3><div class="mute" style="margin:4px 0">You will use this to sign in on every device.</div><label>Business name</label><input id="sb" value="'+esc(SET.biz==='Your business name'?'':SET.biz)+'"><label>Your name</label><input id="sn"><label>Username</label><input id="su" autocapitalize="none"><label>Password (6 or more characters)</label><input id="sp" type="password" autocomplete="new-password"><div id="le" style="color:var(--bad);margin-top:8px;min-height:20px"></div><button class="btn pen full" onclick="doSetup()">Create account</button></div>':'<div class="card"><h3>Not set up yet</h3><div class="mute">Ask the owner to create the first account.</div></div>');
+ return wrap('<div class="card"><h3>Sign in</h3><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doLogin()"><div id="le" style="color:var(--bad);margin-top:8px;min-height:20px"></div><button class="btn pen full" onclick="doLogin()">Sign in</button><div class="mute" style="margin-top:10px">Forgot your password? Ask the owner to look it up or reset it.</div></div>')}
+async function doSetup(){const b=$('#sb').value.trim(),n=$('#sn').value.trim(),u=uname($('#su').value),p=$('#sp').value;
+ if(!n||!u)return err('Enter your name and a username.');if(p.length<6)return err('Use at least 6 characters for the password.');
+ const a=await mkAcc(n,u,'owner',p);ACC.push(a);if(b)SET.biz=b;setSession(a);toast('Account created');render()}
+async function doLogin(){if(Date.now()<lockT)return err('Too many tries. Wait half a minute.');const u=uname($('#lu').value),p=$('#lp').value,a=ACC.find(x=>x.user===u);
+ if(a&&(await hashPw(p,a.salt))===a.hash){fails=0;setSession(a);render()}else{if(++fails>=5){lockT=Date.now()+30000;fails=0}err('Wrong username or password.')}}
+function setSession(a){SESSION={user:a.user,name:a.name,role:a.role};OWNER=a.role==='owner';S.role=OWNER?'owner':'crew';S.tab='jobs';S.job=null;if(!OWNER)S.who=a.name;try{localStorage.setItem('plumb_sess',a.user)}catch(e){}}
+function signOut(){SESSION=null;OWNER=false;try{localStorage.removeItem('plumb_sess')}catch(e){}render()}
+function restoreSession(){let u='';try{u=localStorage.getItem('plumb_sess')||''}catch(e){}
+ if(!SESSION&&u){const a=ACC.find(x=>x.user===u);if(a)setSession(a)}else if(SESSION&&ready&&!ACC.some(x=>x.user===SESSION.user))signOut()}
+function staffCard(){
+ const rows=ACC.map(a=>'<div class="row" style="margin-top:8px"><div><b>'+esc(a.name)+'</b> <span class="tag">'+(a.role==='owner'?'Owner':'Crew')+'</span><div class="mute">@'+esc(a.user)+'</div></div><div><button class="back" onclick="viewLogin(\''+a.user+'\')">Login</button> <button class="back" onclick="delAcc(\''+a.user+'\')">Remove</button></div></div>').join('');
+ const nl=SET.crew.filter(n=>!ACC.some(a=>a.name===n)).map(n=>'<div class="row" style="margin-top:8px"><div><b>'+esc(n)+'</b><div class="mute">No login yet</div></div><div><button class="back" onclick="newAcc(\''+n.replace(/[\'"\\]/g,'')+'\')">Create login</button> <button class="back" onclick="delCrew(\''+n.replace(/[\'"\\]/g,'')+'\')">Remove</button></div></div>').join('');
+ return '<div class="card"><div class="row"><h3>Staff and logins</h3><button class="btn ghost sm" onclick="newAcc(\'\')">Add</button></div>'+(ADMIN?'':'<div class="mute">Only a page Editor can change accounts.</div>')+rows+nl+'</div>'}
+function newAcc(name){form('New login',[{k:'name',l:'Name',v:name},{k:'user',l:'Username',v:uname(name)},{k:'role',l:'Role',o:['Crew','Owner'],v:'Crew'},{k:'pw',l:'Password (6 or more characters)',v:rnd(5)}],v=>{
+ const u=uname(v.user),n=v.name.trim();if(!n||!u)return 'Enter a name and a username.';if(v.pw.length<6)return 'Password needs 6 or more characters.';if(ACC.some(a=>a.user===u))return 'That username is taken.';
+ const role=v.role==='Owner'?'owner':'crew',pw=v.pw;
+ mkAcc(n,u,role,pw).then(a=>{ACC.push(a);const s=SECA.find(x=>x.user===u);if(s)s.pw=pw;else SECA.push({user:u,pw});if(role==='crew'&&!SET.crew.includes(n)){SET.crew.push(n);applySet()}render()})})}
+function viewLogin(u){const a=ACC.find(x=>x.user===u),s=SECA.find(x=>x.user===u);if(!a)return;
+ sheet('<h2>'+esc(a.name)+'</h2><div class="card"><div class="mute">Username</div><b style="font-size:20px">'+esc(a.user)+'</b><div class="mute" style="margin-top:10px">Password</div><b style="font-size:20px">'+(s?esc(s.pw):'Not stored. Set a new one.')+'</b></div><div class="mute" style="margin-bottom:12px">Passwords are kept where only page Editors and the owner can read them. At sign-in the app checks a scrambled copy. Do not use a password you use anywhere else.</div><button class="btn pen full" onclick="resetPw(\''+a.user+'\')">Set a new password</button><button class="btn ghost full" style="margin-top:8px" onclick="copyLogin(\''+a.user+'\')">Copy login details</button>')}
+function resetPw(u){form('New password',[{k:'pw',l:'New password (6 or more characters)',v:rnd(5)}],v=>{if(v.pw.length<6)return 'Password needs 6 or more characters.';const a=ACC.find(x=>x.user===u);hashPw(v.pw,a.salt).then(h=>{a.hash=h;const s=SECA.find(x=>x.user===u);if(s)s.pw=v.pw;else SECA.push({user:u,pw:v.pw});render();toast('Password changed')})})}
+function copyLogin(u){const s=SECA.find(x=>x.user===u),t='Username: '+u+'\nPassword: '+(s?s.pw:'');const ok=()=>toast('Login copied'),no=()=>toast('Copy is not available here');try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}}
+function delAcc(u){const a=ACC.find(x=>x.user===u);if(!a)return;if(SESSION&&SESSION.user===u){toast('You can\u2019t remove the account you are signed in with');return}if(a.role==='owner'&&ACC.filter(x=>x.role==='owner').length<2){toast('Keep at least one owner account');return}ACC.splice(ACC.indexOf(a),1);const i=SECA.findIndex(x=>x.user===u);if(i>=0)SECA.splice(i,1);toast('Account removed');render()}
+
+let IM=null;
+const FIELDS=[['pn','Part number'],['mfr','Manufacturer'],['name','Description'],['cost','Your cost'],['price','Sell price'],['stock','On hand'],['low','Low-stock level'],['bc','Barcode'],['mpn','Manufacturer part #'],['sup','Supplier']];
+const PAT={mpn:/(manuf|mfr|mfg|oem|vendor).{0,14}(part|#|no\b|num|sku)|^mpn$|^mfr\s*pn$|^mfg\s*pn$/i,sup:/supplier|vendor|distributor|source|purchased/i,mfr:/manuf|brand|make\b|^mfr$|^mfg$/i,bc:/barcode|upc|ean|gtin/i,pn:/part\s*(#|no|num)|^part$|sku|item\s*(#|no|num)|^item$|model|catalog|^pn$|^#$/i,name:/desc|name|title|product/i,cost:/cost|buy|wholesale|net|dealer/i,price:/price|sell|retail|msrp|list/i,low:/low|min|reorder|par\b/i,stock:/qty|quantity|on\s*hand|stock|count|inventory/i};
+const pnNorm=s=>String(s).trim().toUpperCase().replace(/[\s\/\\]+/g,'-').replace(/[^A-Z0-9_.~:@+-]/g,'');
+function mfrs(){return[...new Set(parts.map(p=>p.mfr).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
+function plist(){const q=(S.pq||'').toLowerCase(),m=S.pm||'',l=parts.filter(p=>(!m||(p.mfr||'')===m)&&(p.pn+' '+p.name+' '+(p.mfr||'')+' '+(p.mpn||'')+' '+(p.sup||'')+' '+(p.bc||'')).toLowerCase().includes(q));
+ return l.length?l.slice(0,100).map(p=>'<div class="card" '+(S.role==='crew'?'':'onclick="editPart(\''+p.pn+'\')" style="cursor:pointer"')+'><div class="row"><div><span class="pn">'+p.pn+'</span> <span class="mute">'+esc(p.mfr||'')+(p.mpn?' \u00b7 MPN '+esc(p.mpn):'')+'</span><div style="margin-top:4px">'+p.name+'</div><div class="mute">'+(p.bc?'Barcode '+p.bc:'No barcode')+'</div>'+(S.role==='crew'?'':'<div class="mute">Cost '+fm(p.cost)+' \u00b7 Sell '+fm(p.price)+(p.sup?' \u00b7 '+esc(p.sup):'')+'</div>')+'</div><span class="tag '+(p.stock<=p.low?'bad':'ok')+'">'+p.stock+' left</span></div></div>').join('')+(l.length>100?'<div class="mute" style="text-align:center">Showing the first 100 of '+l.length+'. Search to narrow it down.</div>':''):'<div class="empty">'+(parts.length?'No parts match.':'No parts yet.')+'</div>'}
+function partsView(){
+ return '<header class="top"><h1>Parts</h1><button class="btn pen sm" onclick="scanInv()">Scan to add</button><button class="btn ghost sm" onclick="recv()">By hand</button></header>'+
+ (OWNER&&S.role!=='crew'?'<button class="btn ghost full" style="margin-bottom:10px" onclick="importOpen()">Import from Excel, CSV or paste</button>':'')+(OWNER&&S.role!=='crew'&&parts.some(p=>p.stock<=p.low)?'<button class="btn ghost full" style="margin-bottom:10px" onclick="reorderOpen()">Low-stock parts: create supplier orders</button>':'')+
+ '<input placeholder="Search part number, name, maker or barcode" value="'+esc(S.pq||'')+'" oninput="S.pq=this.value;$(\'#plist\').innerHTML=plist()">'+
+ (mfrs().length?'<select style="margin-top:8px" onchange="S.pm=this.value;$(\'#plist\').innerHTML=plist()"><option value="">All manufacturers</option>'+mfrs().map(m=>'<option'+(S.pm===m?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select>':'')+
+ '<div id="plist" style="margin-top:10px">'+plist()+'</div>'}
+function loadX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function parseText(t){const first=t.split(/\r?\n/).find(l=>l.trim())||'',d=first.includes('\t')?'\t':(first.split(';').length>first.split(',').length?';':','),rows=[];let r=[],c='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}
+ if(c!==''||r.length){r.push(c);rows.push(r)}
+ return rows.filter(r=>r.some(x=>String(x).trim()))}
+function importOpen(){sheet('<h2>Import parts</h2><div class="mute" style="margin-bottom:12px">Bring in part numbers, manufacturers, prices and stock from a spreadsheet. You will check the columns before anything is added.</div><label class="btn pen full" style="display:block;text-align:center;padding-top:12px;margin:0">Choose an Excel or CSV file<input type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt" hidden onchange="importFile(this.files[0])"></label><label>Or paste rows copied from Excel or Google Sheets</label><textarea id="ipaste" rows="5" placeholder="Select cells in your spreadsheet, copy, then paste here"></textarea><button class="btn full" style="margin-top:8px" onclick="importPaste()">Use the pasted rows</button><div class="row" style="margin-top:14px"><button class="btn ghost sm" style="flex:1" onclick="partsXlsx(true)">Download a template</button><button class="btn ghost sm" style="flex:1" onclick="partsXlsx(false)">Export my parts</button></div><div class="mute" style="margin-top:10px">Only open spreadsheets from sources you trust.</div>')}
+async function importFile(f){if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();
+ try{if(['csv','tsv','txt'].includes(ext))startMap([{name:'',rows:parseText(await f.text())}]);
+  else{toast('Reading spreadsheet\u2026');await loadX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});startMap(wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}).filter(r=>r.some(x=>String(x).trim()))})).filter(x=>x.rows.length))}}
+ catch(e){toast('Could not read that file. Try saving it as .xlsx or .csv.')}}
+function importPaste(){const t=$('#ipaste').value;if(!t.trim()){toast('Paste some rows first');return}startMap([{name:'',rows:parseText(t)}])}
+function startMap(sh){if(!sh.length||!sh[0].rows.length){toast('No rows found in that file');return}IM={sheets:sh,si:0,hdr:true,map:{},upd:false,sm:'keep'};autoMap();showMap()}
+function autoMap(force){const h=IM.sheets[IM.si].rows[0]||[],m={},used=new Set();
+ ['mpn','mfr','sup','bc','pn','name','cost','price','low','stock'].forEach(f=>{const i=h.findIndex((x,j)=>!used.has(j)&&PAT[f].test(String(x))&&!(f==='mfr'&&/part|number|#/i.test(String(x))));if(i>=0){m[f]=i;used.add(i)}});
+ IM.hdr=force===undefined?Object.keys(m).length>=2:force;
+ if(IM.hdr)IM.map=m;else{IM.map={};FIELDS.forEach(([f],i)=>{if(i<h.length)IM.map[f]=i})}}
+function setMap(f,v){if(v==='')delete IM.map[f];else IM.map[f]=+v;showMap()}
+function mapRows(){const sh=IM.sheets[IM.si],body=IM.hdr?sh.rows.slice(1):sh.rows,g=(r,f)=>IM.map[f]==null?'':String(r[IM.map[f]]??'').trim(),num=v=>parseFloat(String(v).replace(/[^0-9.\-]/g,''))||0,seen=new Set(),out=[];let skip=0,dup=0;
+ body.forEach(r=>{const pn=pnNorm(g(r,'pn'));if(!pn){skip++;return}if(seen.has(pn)){dup++;return}seen.add(pn);const d={pn};
+  ['mfr','name','bc','mpn','sup'].forEach(f=>{const v=g(r,f);if(v)d[f]=v});
+  ['cost','price','stock','low'].forEach(f=>{const v=g(r,f);if(v!=='')d[f]=(f==='cost'||f==='price')?Math.round(num(v)*100)/100:Math.round(num(v))});
+  out.push(d)});
+ return{out,skip,dup}}
+function showMap(){
+ const sh=IM.sheets[IM.si],h=IM.hdr?sh.rows[0]:null,ncol=Math.max(1,...sh.rows.slice(0,100).map(r=>r.length)),colL=i=>i<26?String.fromCharCode(65+i):'#'+(i+1),cn=i=>(h&&String(h[i]||'').trim())||'Column '+colL(i);
+ const{out,skip,dup}=mapRows(),nw=out.filter(d=>!P(d.pn)),ex=out.length-nw.length,over=parts.length+nw.length>20000,n=IM.upd?out.length:nw.length;
+ const sel=([f,l])=>'<div><label>'+l+'</label><select onchange="setMap(\''+f+'\',this.value)"><option value="">(none)</option>'+Array.from({length:ncol},(_,i)=>'<option value="'+i+'"'+(IM.map[f]===i?' selected':'')+'>'+esc(cn(i))+'</option>').join('')+'</select></div>';
+ const pv=out.slice(0,5).map(d=>'<tr><td>'+esc(d.pn)+'</td><td>'+esc(d.mfr||'')+'</td><td>'+esc(d.name||'')+'</td><td class="r">'+(d.cost!=null?fm(d.cost):'')+'</td><td class="r">'+(d.price!=null?fm(d.price):'')+'</td><td class="r">'+(d.stock!=null?d.stock:'')+'</td></tr>').join('');
+ const chk=(on,fn,t)=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" style="width:auto;min-height:0" '+(on?'checked':'')+' onchange="'+fn+'">'+t+'</label>';
+ sheet('<h2>Check your columns</h2>'+(IM.sheets.length>1?'<label>Sheet</label><select onchange="IM.si=+this.value;autoMap();showMap()">'+IM.sheets.map((x,i)=>'<option value="'+i+'"'+(i===IM.si?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>':'')+chk(IM.hdr,'autoMap(this.checked);showMap()','First row holds column titles')+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">'+FIELDS.map(sel).join('')+'</div>'+
+ (IM.map.pn==null?'<div style="margin-top:12px;color:var(--bad)">Pick the part number column to continue.</div>':'<div class="card" style="margin-top:12px"><b>'+nw.length+' new</b>'+(ex?' \u00b7 '+ex+' already in your catalog':'')+(skip?' \u00b7 '+skip+' skipped (no part number)':'')+(dup?' \u00b7 '+dup+' repeats ignored':'')+'</div>'+(pv?'<div class="scroll"><table class="rt"><tr><th>Part #</th><th>Maker</th><th>Description</th><th class="r">Cost</th><th class="r">Price</th><th class="r">Stock</th></tr>'+pv+'</table></div><div class="mute" style="margin-bottom:8px">First '+Math.min(5,out.length)+' rows shown.</div>':'')+
+ (ex?chk(IM.upd,'IM.upd=this.checked;showMap()','Also update the '+ex+' parts already in your catalog')+(IM.upd?'<label>Their on-hand count</label><select onchange="IM.sm=this.value">'+[['keep','Leave as it is'],['set','Set to the number in the sheet'],['add','Add the sheet number to it']].map(([v,l])=>'<option value="'+v+'"'+(IM.sm===v?' selected':'')+'>'+l+'</option>').join('')+'</select>':''):'')+
+ (over?'<div style="margin-top:12px;color:var(--bad)">That would pass about 20,000 parts, which is more than shared storage can hold.</div>':n?'<div style="height:12px"></div><button class="btn pen full" onclick="doImport()">Import '+n+' part'+(n===1?'':'s')+'</button>':'<div class="mute" style="margin-top:12px">Nothing new to import.</div>')))}
+function doImport(){const{out}=mapRows();let add=0,upd=0;
+ out.forEach(d=>{const p=P(d.pn);
+  if(!p){const cost=d.cost||0;parts.push(clean({pn:d.pn,mfr:d.mfr||'',mpn:d.mpn||'',sup:d.sup||'',name:d.name||d.pn,cost,price:d.price!=null?d.price:Math.round(cost*150)/100,stock:d.stock||0,low:d.low||0,bc:d.bc||''}));add++}
+  else if(IM.upd){const c=clean(d);['mfr','name','bc','mpn','sup','cost','price','low'].forEach(f=>{if(c[f]!=null)p[f]=c[f]});
+   if(c.stock!=null&&IM.sm!=='keep'){const ns=IM.sm==='add'?p.stock+c.stock:c.stock;if(ns!==p.stock){ADJ.unshift({date:TODAY,pn:p.pn,d:ns-p.stock,why:'Import',by:me()});p.stock=ns}}upd++}});
+ out.forEach(d=>{const sn=d.sup&&clean(d.sup);if(sn&&!SET.suppliers.some(x=>x.name===sn))SET.suppliers.push({name:sn,email:'',phone:'',acct:''})});IM=null;closeSheet();toast(add+' added'+(upd?' \u00b7 '+upd+' updated':''));render()}
+async function partsXlsx(tpl){if(!DL){toast('Saving files is not available here');return}
+ try{await loadX();const hd=['Part number','Manufacturer','Description','Your cost','Sell price','On hand','Low-stock level','Barcode','Manufacturer part #','Supplier'],rows=tpl?[['PX-12-100','Uponor','1/2" PEX tubing, 100 ft',38,58,6,2,'078742001014','PEX-12-100-U','Ferguson Supply'],['BV-34-BR','Apollo','3/4" brass ball valve',9.8,18,14,6,'','BV34','Ferguson Supply']]:parts.map(p=>[p.pn,p.mfr||'',p.name,p.cost,p.price,p.stock,p.low,p.bc||'',p.mpn||'',p.sup||'']),ws=XLSX.utils.aoa_to_sheet([hd,...rows]);
+  ws['!cols']=[{wch:16},{wch:16},{wch:34},{wch:10},{wch:10},{wch:9},{wch:14},{wch:16},{wch:20},{wch:18}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Parts');
+  await DL.save({filename:tpl?'parts-template.xlsx':'parts-'+TODAY+'.xlsx',data:XLSX.write(wb,{bookType:'xlsx',type:'array'})})}catch(e){toast('Could not make the file')}}
+
+const sups=()=>[...new Set([...SET.suppliers.map(x=>x.name),...parts.map(p=>p.sup).filter(Boolean)])].sort();
+const byCode=c=>{const t=String(c).trim(),k=t.toUpperCase();return parts.find(x=>x.bc===t)||parts.find(x=>x.pn===k||(x.mpn||'').toUpperCase()===k)};
+function suppliersCard(){return '<div class="card"><div class="row"><h3>Suppliers</h3><button class="btn ghost sm" onclick="supForm(-1)">Add</button></div><div class="mute" style="margin:4px 0">Used for reorder emails. Set a part\u2019s supplier when you edit it or import it.</div>'+SET.suppliers.map((x,i)=>'<div class="row" style="margin-top:8px"><div><b>'+esc(x.name)+'</b><div class="mute">'+esc(x.email||'No email saved')+(x.phone?' \u00b7 '+esc(x.phone):'')+'</div></div><button class="back" onclick="supForm('+i+')">Edit</button></div>').join('')+'</div>'}
+function supForm(i){const x=i<0?{name:'',email:'',phone:'',acct:''}:SET.suppliers[i];
+ form(i<0?'Add supplier':'Edit supplier',[{k:'name',l:'Supplier name',v:x.name},{k:'email',l:'Orders email',v:x.email||''},{k:'phone',l:'Phone',v:x.phone||''},{k:'acct',l:'Your account number with them',v:x.acct||''}],v=>{
+  if(!v.name.trim())return 'Enter a supplier name.';
+  if(i<0)SET.suppliers.push(v);else{const old=x.name;Object.assign(x,v);if(old!==v.name)parts.forEach(p=>{if(p.sup===old)p.sup=v.name})}},
+  i<0?null:()=>{SET.suppliers.splice(i,1)})}
+function pickQ(){sheet('<h2>Add to '+J().kind.toLowerCase()+'</h2><input id="qq" placeholder="Search part number, name or maker" oninput="filtQ()"><div id="ql" style="margin-top:10px"></div>');filtQ()}
+function filtQ(){const q=($('#qq').value||'').toLowerCase(),l=parts.filter(p=>(p.pn+' '+p.name+' '+(p.mfr||'')+' '+(p.mpn||'')).toLowerCase().includes(q));
+ $('#ql').innerHTML=l.slice(0,60).map(p=>'<button class="pick" onclick="addQ(\''+p.pn+'\')"><div><span class="pn">'+esc(p.pn)+'</span> <span class="mute">'+esc(p.mfr||'')+'</span><div>'+p.name+'</div></div><b>'+fm(p.price)+'</b></button>').join('')+(l.length>60?'<div class="mute" style="text-align:center">Showing 60 of '+l.length+'. Search to narrow it down.</div>':'')||'<div class="empty">No matching parts</div>'}
+function scanQ(){S.qNext=false;scan('Scan a part for the '+J().kind.toLowerCase(),c=>{const p=byCode(c);
+ if(p){addQ(p.pn);qAdded(p)}else if(OWNER){S.qNext=true;toast('Not in your catalog yet. Add it now.');newPart(c)}else{toast('Not in the catalog');scanQ()}})}
+function qAdded(p){const x=J().quote.find(y=>y.pn===p.pn);sheet('<h2>Added</h2><div class="card"><span class="pn">'+esc(p.pn)+'</span> <span class="mute">'+esc(p.mfr||'')+'</span><div>'+p.name+'</div><div class="mute">'+fm(p.price)+' each \u00b7 now '+(x?x.qty:1)+' on the '+J().kind.toLowerCase()+'</div></div><button class="btn pen full" onclick="scanQ()">Scan the next part</button><button class="btn ghost full" style="margin-top:8px" onclick="closeSheet()">Done</button>')}
+let RO=null;
+const poNo=()=>'PO-'+TODAY.replace(/-/g,'');
+function reorderOpen(){
+ const low=parts.filter(p=>p.stock<=p.low);if(!low.length){toast('Nothing is low right now');return}
+ const gm=new Map();low.forEach(p=>{const k=p.sup||'';if(!gm.has(k))gm.set(k,[]);gm.get(k).push(p)});
+ RO={groups:[...gm.keys()].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b)),items:[]};
+ RO.groups.forEach((g,gi)=>gm.get(g).forEach(p=>RO.items.push({pn:p.pn,g:gi,qty:Math.max(p.low*2-p.stock,1)})));
+ sheet('<h2>Supplier orders</h2><div class="mute" style="margin-bottom:10px">Quantities bring each part up to twice its low-stock level. Change them before you send.</div>'+RO.groups.map((g,gi)=>{const sp=SET.suppliers.find(x=>x.name===g)||{};
+  return '<div class="card"><h3>'+esc(g||'No supplier set')+'</h3><div class="mute">'+(g?esc(sp.email||'No email saved for this supplier'):'Set a supplier on these parts to email them. You can still copy the list.')+'</div>'+
+  RO.items.map((x,i)=>x.g!==gi?'':'<div class="row" style="margin-top:8px"><div style="min-width:0"><span class="pn">'+esc(P(x.pn).mpn||x.pn)+'</span><div class="mute">'+P(x.pn).name+'</div></div><div class="qty"><button onclick="roChg('+i+',-1)">\u2212</button><b id="roq'+i+'">'+x.qty+'</b><button onclick="roChg('+i+',1)">+</button></div></div>').join('')+
+  '<div class="row" style="margin-top:12px"><a class="btn pen sm" style="flex:1;text-align:center;text-decoration:none;padding-top:8px" target="_blank" rel="noopener" href="#" onclick="roHref(event,'+gi+')">Email order</a><button class="btn ghost sm" style="flex:1" onclick="roCopy('+gi+')">Copy</button><button class="btn ghost sm" style="flex:1" onclick="roSave('+gi+')">Save file</button></div></div>'}).join(''))}
+function roChg(i,d){const it=RO.items[i];it.qty=Math.max(0,it.qty+d);const e=$('#roq'+i);if(e)e.textContent=it.qty}
+function roText(gi){const g=RO.groups[gi],sp=SET.suppliers.find(x=>x.name===g)||{};
+ return 'Hello'+(g?' '+g:'')+',\n\nPlease send the following ('+poNo()+'):\n\n'+RO.items.filter(x=>x.g===gi&&x.qty>0).map(x=>{const p=P(x.pn);return x.qty+' x '+[p.mfr,p.mpn||p.pn].filter(Boolean).join(' ')+' - '+p.name+(p.mpn&&p.pn!==p.mpn?' (our # '+p.pn+')':'')}).join('\n')+'\n\n'+(sp.acct?'Account: '+sp.acct+'\n':'')+'Please confirm price and delivery date.\n\nThank you,\n'+SET.biz+(SET.phone?'\n'+SET.phone:'')}
+const roAny=gi=>RO.items.some(x=>x.g===gi&&x.qty>0);
+function roHref(e,gi){if(!roAny(gi)){e.preventDefault();toast('Nothing to order in this group');return}const sp=SET.suppliers.find(x=>x.name===RO.groups[gi])||{};e.currentTarget.href='mailto:'+(sp.email||'')+'?subject='+encodeURIComponent('Order '+poNo()+' from '+SET.biz)+'&body='+encodeURIComponent(roText(gi))}
+function roCopy(gi){if(!roAny(gi)){toast('Nothing to order in this group');return}const ok=()=>toast('Order copied'),no=()=>toast('Copy is not available here');try{navigator.clipboard.writeText(roText(gi)).then(ok,no)}catch(e){no()}}
+async function roSave(gi){if(!roAny(gi)){toast('Nothing to order in this group');return}if(!DL){toast('Saving files is not available here');return}try{await DL.save({filename:poNo()+'-'+(RO.groups[gi]||'order').replace(/[^A-Za-z0-9]+/g,'-')+'.txt',data:roText(gi)})}catch(e){}}
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+loadLocal();render();boot();
+</script>
+</body>
+</html>
