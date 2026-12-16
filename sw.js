@@ -1,7 +1,7 @@
 // Job Site Manager service worker.
 // IMPORTANT: every time you change any file, change this version number
 // (for example jsm-v1 to jsm-v2) so phones and computers pick up the update.
-const VERSION = 'jsm-v1';
+const VERSION = 'jsm-v3';
 const FILES = [
   './',
   './index.html',
